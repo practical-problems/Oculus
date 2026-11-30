@@ -181,11 +181,11 @@ public final class ExperimentalConfig {
 			"Skips sorting the entity list by type while no shader pack is active (the sort only helps shader batching).",
 			"Less CPU time with shaders off; no effect with shaders on.", Risk.LOW, "Vanilla draw order without shaders.", NOW));
 		o.add(new Option("timingOverlay", GROUP_TIMING, "Timing overlay",
-			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second.",
+			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second, plus average FPS and the 1% low. Frames with a menu open are not counted.",
 			"Measure each option's effect.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
 			NOW, false, OFF_ON, ZERO_ONE, 0));
 		o.add(new Option("timingLogSeconds", GROUP_TIMING, "Timing log",
-			"Writes the same averages to latest.log at the chosen interval.",
+			"Writes the same averages, plus average FPS, 1% low and frame time, to latest.log at the chosen interval. Works with shaders off too (FPS only).",
 			"A record for A/B tests.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
 			NOW, false, new String[] {"Off", "10 s", "30 s", "60 s"}, new int[] {0, 10, 30, 60}, 0));
 		OPTIONS = Collections.unmodifiableList(o);

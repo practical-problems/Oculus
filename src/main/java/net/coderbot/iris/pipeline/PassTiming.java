@@ -19,6 +19,10 @@ import java.util.List;
  * frames); this version also measures CPU time and uses GL timestamp queries, which may nest (DH LODs inside the
  * gbuffers passes). Results are read {@link #RING} frames later and only if available, so the CPU never waits for the GPU.
  * Does nothing unless the timing overlay or the timing log is on.
+ *
+ * <p>Also measures whole frames (average FPS, average frame time and the 1% low), every frame in a world, with or
+ * without a shader pack. Frames with a menu open (pause menu, settings) are not counted, for passes or frames, so a
+ * trip through the menus does not distort the averages.
  */
 public final class PassTiming {
 	public enum Pass {
@@ -53,6 +57,15 @@ public final class PassTiming {
 	/** Rows of {label, cpu ms, gpu ms}; row 0 is the header. */
 	private static List<String[]> overlayRows = new ArrayList<>();
 	private static long logWindowStart;
+
+	/** Whole-frame times in ns for the overlay and log windows, measured between consecutive render ticks. */
+	private static final FrameTimes overlayFrames = new FrameTimes();
+	private static final FrameTimes logFrames = new FrameTimes();
+	private static long lastFrameNs;
+	/** Overlay row for whole frames, or null before the first window. */
+	private static String[] overlayFrameRow;
+	/** A gap longer than this between frames is a stall without rendering (loading, alt-tab), not a frame. */
+	private static final long MAX_FRAME_NS = 1_000_000_000L;
 
 	static {
 		for (int i = 0; i < TIMERS.length; i++) {
@@ -93,7 +106,7 @@ public final class PassTiming {
 
 	/** Start of a shader-pipeline world frame. */
 	public static void frameStart() {
-		if (!ExperimentalConfig.timingActive()) {
+		if (!ExperimentalConfig.timingActive() || Minecraft.getInstance().screen != null) {
 			inFrame = false;
 			return;
 		}
@@ -145,8 +158,38 @@ public final class PassTiming {
 		}
 		end(Pass.WORLD);
 		inFrame = false;
+	}
 
+	/**
+	 * Forge RenderTickEvent listener: runs once per rendered frame, with or without a shader pack. Records the whole
+	 * frame time and closes the overlay and log windows.
+	 */
+	public static void onRenderTick(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+		if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+			return;
+		}
 		long now = System.nanoTime();
+		Minecraft minecraft = Minecraft.getInstance();
+		if (!ExperimentalConfig.timingActive() || minecraft.level == null) {
+			lastFrameNs = 0;
+			logWindowStart = 0;
+			return;
+		}
+
+		if (minecraft.screen != null) {
+			// Menu open: not a gameplay frame. Restart the frame clock so the menu time is not counted either.
+			lastFrameNs = 0;
+		} else {
+			if (lastFrameNs != 0) {
+				long frameNs = now - lastFrameNs;
+				if (frameNs > 0 && frameNs < MAX_FRAME_NS) {
+					overlayFrames.add(frameNs);
+					logFrames.add(frameNs);
+				}
+			}
+			lastFrameNs = now;
+		}
+
 		if (now - overlayWindowStart >= OVERLAY_WINDOW_NS) {
 			overlayWindowStart = now;
 			updateOverlay();
@@ -162,6 +205,44 @@ public final class PassTiming {
 			}
 		} else {
 			logWindowStart = 0;
+		}
+	}
+
+	/** Frame times of one window. Summary: {average FPS, 1% low FPS, average frame ms}, or null if empty. */
+	private static final class FrameTimes {
+		private long[] ns = new long[1024];
+		private int count;
+
+		void add(long frameNs) {
+			if (count == ns.length) {
+				ns = java.util.Arrays.copyOf(ns, count * 2);
+			}
+			ns[count++] = frameNs;
+		}
+
+		double[] summarizeAndReset() {
+			if (count == 0) {
+				return null;
+			}
+			long total = 0;
+			for (int i = 0; i < count; i++) {
+				total += ns[i];
+			}
+			long[] sorted = java.util.Arrays.copyOf(ns, count);
+			java.util.Arrays.sort(sorted);
+			// 1% low: the average of the slowest 1% of frames (at least one), as FPS.
+			int worst = Math.max(1, count / 100);
+			long worstTotal = 0;
+			for (int i = count - worst; i < count; i++) {
+				worstTotal += sorted[i];
+			}
+			double avgMs = total / (double) count / 1_000_000.0;
+			double lowMs = worstTotal / (double) worst / 1_000_000.0;
+			count = 0;
+			if (ns.length > 65536) {
+				ns = new long[1024];
+			}
+			return new double[] {1000.0 / avgMs, 1000.0 / lowMs, avgMs};
 		}
 	}
 
@@ -247,6 +328,10 @@ public final class PassTiming {
 		if (!any) {
 			rows.add(new String[] {"no shader pack frames", "", ""});
 		}
+		double[] frames = overlayFrames.summarizeAndReset();
+		if (frames != null) {
+			rows.add(new String[] {"FPS avg / 1% low", String.format("%.0f", frames[0]), String.format("%.0f", frames[1])});
+		}
 		overlayRows = rows;
 	}
 
@@ -263,6 +348,11 @@ public final class PassTiming {
 				.append(ms(t.logCpu, t.logCpuCount)).append('/').append(gpuDisabled ? "n/a" : ms(t.logGpu, t.logGpuCount));
 			t.logCpu = t.logGpu = 0;
 			t.logCpuCount = t.logGpuCount = 0;
+		}
+		double[] frames = logFrames.summarizeAndReset();
+		if (frames != null) {
+			line.append(String.format(" | fps=%.1f low1%%=%.1f frame_ms=%.2f", frames[0], frames[1], frames[2]));
+			any = true;
 		}
 		if (any) {
 			Iris.logger.info(line.toString());

@@ -100,6 +100,8 @@ public class Iris {
 			MinecraftForge.EVENT_BUS.addListener(this::onKeyInput);
 			MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
 				net.minecraftforge.client.event.RenderGuiEvent.Post.class, net.coderbot.iris.pipeline.PassTiming::renderOverlay);
+			MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
+				net.minecraftforge.event.TickEvent.RenderTickEvent.class, net.coderbot.iris.pipeline.PassTiming::onRenderTick);
 
 			IRIS_VERSION = ModList.get().getModContainerById(MODID).get().getModInfo().getVersion().toString();
 
