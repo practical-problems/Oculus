@@ -1,7 +1,7 @@
 # Spectacles (Oculus 1.6.9 fork for Forge 1.19.2 + Distant Horizons 3.3.3)
 
-Notes for future sessions. Read this first. The full day-by-day history up to 2026-11-23 is in
-`claudeOld/CLAUDE-20261123-2157.md`; test numbers are in `TEST_RESULTS.md`.
+Notes for future sessions. Read this first. Catch up with the QUICK files in `claudeOld/` (latest:
+`CLAUDE-20261129-2213-QUICK.md`, then `CLAUDE-20261123-2157-QUICK.md`); test numbers are in `TEST_RESULTS.md`.
 
 ## What this is
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
@@ -33,11 +33,13 @@ Notes for future sessions. Read this first. The full day-by-day history up to 20
 - Stable: **Spectacles 1.0.0 released 2026-11-23** (GitHub release `v1.0.0`, tag on `1a52897`, jar built by CI). Release flow:
   the user pushes the tag, CI drafts the release with the jar, the user pastes the notes and publishes (the sandbox cannot push tags
   or edit releases).
-- Dev: Experimental page (13 Emberlens toggles, CPU/GPU pass timing, `RenderTargets` depth fix) builds but is **untested in game**.
-- Next: (1) user tests the Experimental page; (2) integrate Oculus Flywheel Compat as `compat/flywheel` and fix its shader-toggle
-  crash; (3) batch 2: vertex writing (16-18). Plans and requirements:
-  `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24 (few packs use LOD shadows, minimal gains);
-  its design is kept in `doc/LOD_Shadow_Cache_Idea.md`.
+- Dev: Experimental page (13 Emberlens toggles, CPU/GPU pass timing with FPS/1% low, `RenderTargets` depth fix). Batch 1 is
+  **half tested in game** (2026-11-29): baseline matches 1.0.0; timing, rain, day cycle and F5 pass; no measurable gain on a light
+  scene. Still to do: village/Create visuals and a clean alternating off/on comparison, shaders off, Flywheel Compat with options.
+  FPS logging (`6992412`) needs a rebuild before it can be used.
+- Next: (1) finish testing batch 1 (checklist in the 2026-11-29 RESULT file); (2) integrate Oculus Flywheel Compat as
+  `compat/flywheel` and fix its shader-toggle crash; (3) batch 2: vertex writing (16-18). Plans and requirements:
+  `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
 
 ## Build and CI
@@ -45,7 +47,7 @@ Notes for future sessions. Read this first. The full day-by-day history up to 20
 - `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`). `mod_version` names the jar (stable `1.0.0`,
   dev `1.1.0-dev`); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512, builds, uploads the jar on pushes to
-  stable and dev; a `v*` tag drafts a release with the jar.
+  stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
 - A good build prints about 19 mixin warnings ("target is public", "Unable to locate ... mapping", `setActive`, `@Overwrite`): noise.
 
 ## Code map
@@ -58,7 +60,8 @@ Notes for future sessions. Read this first. The full day-by-day history up to 20
   (`Patch.DH`, `Patch.DH_GENERIC`).
 - `shaderpack/parsing/BooleanExpression`: `program.X.enabled` expressions. `shadowNearPlane`/`shadowFarPlane` (-1 = DH distance).
 - Dev only: `config/ExperimentalConfig` (options, `config/oculus-experimental.properties`), `gui/screen/ExperimentalScreen`,
-  `pipeline/PassTiming` (timestamp queries + nanoTime per pass; overlay and log).
+  `pipeline/PassTiming` (timestamp queries + nanoTime per pass, whole-frame FPS/1% low on Forge's RenderTickEvent, frames with a
+  menu open skipped; overlay and log).
 
 ## Gotchas
 - DH 3.3.3: `ClientApi.renderLods()` / `renderDeferredLodsForShaders()` draw LODs, from inside Minecraft's `renderChunkLayer`, so also
@@ -81,8 +84,11 @@ Notes for future sessions. Read this first. The full day-by-day history up to 20
 - LOD shadows: fly ~25 blocks up so the ground below is LODs, or put a tall LOD object between you and a low sun; compare on/off
   from the same spot after chunks settle. DH's F3 line "Shadow VBO Render Count" shows shadow culling.
 - Create/Flywheel: test near moving and stationary contraptions with Photon.
+- A/B timing: timing log (overlay off, its text costs FPS when GPU-bound), same spot and view, no mouse movement, alternate
+  off/on/off/on and compare averages; one off-then-on pair can show fake gains from drift. Reset to defaults also turns the
+  timing log off. Batch 1 options are CPU-side, so compare the CPU column; a light scene is GPU-bound (Bliss composite).
 
 ## Pointers
 `README.md` (users, pack table, credits) · `TEST_RESULTS.md` (all measurements) · `BACKPORT_CANDIDATES.md` (Emberlens list, Flywheel
-plan, batch 2 requirements) · `doc/LOD_Shadow_Cache_Idea.md` (dropped item 20) · `IDEAS.md` (dev) · `claudeOld/`: `CLAUDE-20261123-2157-QUICK.md` (fast catch-up on the history), `-RESULT.md` (its test results),
-and the full snapshot.
+plan, batch 2 requirements) · `doc/LOD_Shadow_Cache_Idea.md` (dropped item 20) · `IDEAS.md` (dev) · `claudeOld/`: per session a QUICK file (fast catch-up), a RESULT file (its test results) and the full snapshot; latest
+`CLAUDE-20261129-2213-*`, before that `CLAUDE-20261123-2157-*`.
