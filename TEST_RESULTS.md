@@ -99,3 +99,32 @@ three packs ships `dh_generic`, so all use their `dh_terrain` program (logged on
 Not tested in game, by decision (2026-11-23): the End (same code path as the Nether), launching without DH (DH code only loads
 when DH is in the mod list), shaders-off chests for the null check (shaders off is the default path), minimize/restore, and
 multiplayer (client-side only; a server would only matter to DH). All reviewed in code; see CLAUDE.md "Lifecycle edge cases".
+
+## 2026-11-29: dev build, batch 1 (Experimental page) in progress
+
+Build `1.1.0-dev-20261129-2043` (dev, includes the method-shape fix `d9d1ee6`), the full pack, Bliss v2.1.2 with the DH
+shadowmap on, shadow map 4096 and shadow distance 128 chunks, render distance 4, DH 128 chunks (as in the setup above unless noted).
+Timing numbers come from the timing log (10/30/60 s averages); entries that cover a menu, a command or a pause are left out.
+
+| Test | Result |
+|---|---|
+| Startup in the full pack | Pass: no mixin failures; only pack/other-mod warnings (Photon menu/item.properties entries, Farmer's Delight block-ID entry) |
+| Experimental page: layout, tooltips, settings kept after a restart, Reset to defaults | Pass |
+| All options off vs 1.0.0, Bliss facing the sun | Pass: 141-143 FPS (1.0.0 test: 140-149); on the hill 147 (1.0.0: 135-153 at 128 chunks) |
+| Timing overlay and log | Pass: CPU and GPU per pass, F3 hides the overlay, log every 10 s; drawing the overlay text costs a few FPS where the GPU is the limit (135-145 vs 147), measuring itself costs nothing. Shadow map 2048 vs 4096 (hill): shadow pass GPU 0.78 vs 1.21 ms, `dh_shadow` 0.32 vs 0.61 ms, composite unchanged at 3.44 ms, 153-154 vs 147 FPS |
+| "Enable safe optimizations" vs all off, hill (alternating 60 s entries) | No measurable difference: CPU world 2.51-2.60 ms on vs 2.54 ms off, GPU about 6.1-6.2 ms both. An earlier off/on pair suggested a 7% gain, but the GPU dropped by as much in the same minutes, so it was drift, not the options |
+| Rain with options on (render distance 4) | Pass: looks the same; translucent pass about 0.83-0.86 ms CPU / 0.33 ms GPU with options on or off; rain fades out and back in smoothly |
+| Day cycle with options on (sunset, night, morning) | Pass: sky, water waves and clouds move normally |
+| F5 / turning with options on | Pass: shadows stay attached; slow full circle 127-130 FPS on and off; fast flicking within noise (133-138 with brief dips to 107-112) |
+| Village, first look | Heavier scene: CPU world 6.2-9.3 ms, GPU 8.7-11.3 ms, 71-88 FPS. Off/on comparison not finished (the scene changed between runs) |
+
+Pack findings during the same session (not Spectacles, not batch 1; same with all options off):
+- Bliss light shafts around a building change as you move at render distance 4: the building is drawn as an LOD near the edge of
+  the render distance, and its coarse LOD shadow (windows filled in) differs from the real one; at render distance 6 the shafts
+  come out of the windows as expected. A shaft through a whole building was correct (far windows, open hall, near window in line).
+- Bliss, sealed shallow cave (roof 4-8 blocks) at a low sun with the DH shadowmap off: sunlight leaks in at render distance 4,
+  dark at 6-8, and dark with the DH shadowmap on. The hill that should block the low sun is beyond render distance 4, so it is not
+  in the shadow map; LOD shadows fill that gap. Shadow-pass section counts were the same above and below ground (no culling
+  involved). Photon, Complementary, Euphoria and Sildur's stay dark (they also dim sunlight without sky light). Small specks of
+  light a few blocks away that close as you walk up are normal shadow-map detail falloff.
+- DH: a broken beacon keeps its LOD beam until DH updates the chunk (save or unload), like a freshly placed one.
