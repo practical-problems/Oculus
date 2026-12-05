@@ -82,7 +82,8 @@ These come from other mods or shader packs; they are listed so they are not repo
     inside your Minecraft render distance is drawn into the shadow map, so a hill farther away than that casts no shadow. With a
     low sun, the light reaching a cave under that hill has to pass through it, so it lights the cave. Turn the DH shadowmap on (LODs
     then cast those shadows) or raise the render distance. Most other packs hide this by darkening sunlight wherever there is no
-    sky light.
+    sky light. Bliss can do the same: turn on `OLD_LIGHTLEAK_FIX` in its Direct Light menu (off by default). Side effect: sunlit
+    spots with little sky light, such as under overhangs, get darker.
   - **Near the edge of your render distance, light shafts around buildings can change as you move** with the DH shadowmap on:
     the LOD version of a building is coarse (windows filled in), so its shadow differs from the real one. A higher render
     distance avoids it.
