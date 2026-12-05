@@ -10,6 +10,22 @@ mixin config names, `mod_label` starting with `1.8.0`, shader macros. GitHub rep
 **Released 2026-11-23: Spectacles 1.0.0** (GitHub release `v1.0.0`, tag on `1a52897`, jar built by CI). Release plan (user, 2026-11-23): stable gets the rename now (Spectacles 1.0.0, display names only, no experimental code; README marks the Emberlens work as dev-only WIP). After the user's smoke test: tag `v1.0.0` on stable and draft a GitHub release (user attaches the jar). The experimental page ships later (1.1.0) after testing on dev.
 Older logs and notes below say `[Oculus/]`.
 
+## THIS BRANCH: `dh-3.4.0` (temporary; rebuilt on stable 2026-12-05)
+- Stable (Spectacles 1.0.0) built against **DH 3.4.0** instead of 3.3.3, version `1.0.1-dh340b`. Based on stable, not dev (user,
+  2026-12-05: so the DH change can later merge into stable and flow stable -> dev normally). No experimental page, no built-in
+  Flywheel Compat here: a test on this branch only exercises the DH change.
+- Changes vs stable: `MixinDHRenderPassState` takes `DhApiRenderParam` (3.4.0's `runRenderPassSetup` parameter; 3.3.3's
+  `core.render.RenderParams` is gone); build.gradle compiles against `libs/DistantHorizons-3.4.0-1.19.2-fabric-forge.jar`; CI builds
+  this branch, takes the URL from Modrinth's API and checks the SHA-512 of the jar checked on 2026-12-04.
+- Everything else Spectacles uses from DH was checked against the 3.4.0 jar and matches (dev notes, "DH 3.4.0").
+- Test: startup and log, LODs with Photon and Bliss (incl. Bliss LOD shadows), beams and clouds, and shaders
+  OFF -> load LODs -> ON -> OFF -> ON (DH switches the LOD vertex format with the shader state: 16-byte with shaders, 24-byte
+  block-model format without; watch for stretched geometry, missing terrain, corrupted textures, errors). A possible failure
+  mode, not a confirmed bug: if DH rebuilds its buffers on the switch, nothing to fix.
+- Before merging into stable: decide 3.3.3 + 3.4.0 in one jar (check in the 3.3.3 jar whether `RenderParams` extends
+  `DhApiRenderParam`, and that the target method and injection point resolve in both jars) or a DH 3.4.0-only release.
+  Merging this branch into stable switches stable to DH 3.4.0 only.
+
 ## Goal
 Make a 1.19.2 Forge Oculus (Iris 1.6.x line, package `net.coderbot.iris`) work well with Distant Horizons (DH).
 Stage 1 (done as a patched jar, now being moved to source): LODs render with shaders on/off, no underground light leak.

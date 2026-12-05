@@ -7,6 +7,7 @@ on:
     branches:
       - dh-3.3.3-mekanism
       - dh-3.3.3-mekanism-dev
+      - dh-3.4.0   # temporary branch: Spectacles built against DH 3.4.0
     tags:
       - 'v*'
     paths-ignore:
@@ -24,9 +25,11 @@ jobs:
     env:
       # Distant Horizons is compile-only (not bundled in the jar). It is downloaded here and checked
       # against Modrinth's SHA-512, never committed to the repository.
-      DH_JAR: DistantHorizons-3.3.3-1.19.2-fabric-forge.jar
-      DH_URL: https://cdn.modrinth.com/data/uCdwusMi/versions/tdsUxAVV/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar
-      DH_SHA512: e1145cb42af56a7de59ab3e3fa82eeb37642b0035ea2f723b5252ec2866ca8c267a26089fd1d3b721b51fc161794105db92bf0e8b77a1c7e1b49418a6121b01c
+      # Branch dh-3.4.0: DH 3.4.0. The download URL comes from Modrinth's API (version number below); the SHA-512 is the
+      # jar the user attached for the 2026-12-04 check, so CI builds against exactly that file.
+      DH_JAR: DistantHorizons-3.4.0-1.19.2-fabric-forge.jar
+      DH_VERSION_NUMBER: 3.4.0-1.19.2
+      DH_SHA512: 115c1b14c2616d70553e24dcb210c8a71797dcbfc1a99a9401e85a6f21d9ba259b569c9bd362160d6c108c71e923ef96d4153408157a99a71dd601c30ccbe975
 
     steps:
       - uses: actions/checkout@v4
@@ -37,10 +40,13 @@ jobs:
           java-version: '17'   # Minecraft 1.19.2 toolchain; JDK 21+ fails in repackaged commons-collections
           cache: gradle
 
-      - name: Download Distant Horizons 3.3.3 (compile-only)
+      - name: Download Distant Horizons 3.4.0 (compile-only)
         run: |
           mkdir -p libs
-          curl -fsSL --retry 3 -o "libs/$DH_JAR" "$DH_URL"
+          url=$(curl -fsSL --retry 3 "https://api.modrinth.com/v2/project/distanthorizons/version/$DH_VERSION_NUMBER" \
+            | jq -r --arg f "$DH_JAR" '.files[] | select(.filename == $f) | .url')
+          [ -n "$url" ] || { echo "No $DH_JAR in Modrinth version $DH_VERSION_NUMBER"; exit 1; }
+          curl -fsSL --retry 3 -o "libs/$DH_JAR" "$url"
           echo "$DH_SHA512  libs/$DH_JAR" | sha512sum -c -
 
       - name: Build

@@ -47,9 +47,9 @@ dependencies {
 	forge "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 	
 	modCompileOnly "maven.modrinth:rubidium:0.6.2c"
-	// DH 3.3.3 for 1.19.2: drop DistantHorizons-3.3.3-1.19.2-fabric-forge.jar into ./libs (git-ignored).
+	// Temporary branch dh-3.4.0: built against DH 3.4.0. Drop DistantHorizons-3.4.0-1.19.2-fabric-forge.jar into ./libs (git-ignored).
 	// compileOnly (not modCompileOnly): we only need DH's own interfaces, and the jar is a merged fabric+forge build.
-	compileOnly files("libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar")
+	compileOnly files("libs/DistantHorizons-3.4.0-1.19.2-fabric-forge.jar")
 	//modCompileOnly "me.jellysquid.mods:Rubidium:0.6.3"
 }
 

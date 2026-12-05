@@ -17,7 +17,8 @@ Work in progress (dev branch only, not in this release): optional optimizations 
 - **Minecraft 1.19.2 with Forge.**
 - **[Embeddium](https://www.curseforge.com/minecraft/mc-mods/embeddium) 0.3.18.1 or newer** (or
   [Rubidium](https://www.curseforge.com/minecraft/mc-mods/rubidium), which Embeddium is a maintained fork of). All testing used Embeddium 0.3.18.1.
-- **[Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.3.3**, the version Spectacles is built and tested against.
+- **[Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.4.0** on this temporary `dh-3.4.0` branch (not tested yet); the
+  stable and dev branches are built and tested against 3.3.3.
 - Put `spectacles-mc1.19.2-<version>.jar` in your `mods` folder and remove any other Oculus jar: keep exactly one.
 - Not compatible with OptiFine (like Oculus).
 - Optional, for Create: [Oculus Flywheel Compat](https://www.curseforge.com/minecraft/mc-mods/iris-flywheel-compat)
