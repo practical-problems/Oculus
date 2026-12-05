@@ -70,7 +70,8 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 
 ## Build and CI
 - JDK 17 (JDK 21+ fails in repackaged commons-collections). Loom `dev.architectury.loom 1.2-SNAPSHOT`, Gradle 8.1.1.
-- `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`). `mod_version` names the jar (stable `1.0.0`,
+- `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`); dev also needs a `libs/create-1.19.2-*.jar`
+  (Flywheel is extracted from it, see Code map). `mod_version` names the jar (stable `1.0.0`,
   dev `1.1.1b`; dev versions always end in `b`, user 2026-12-04); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512, builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
@@ -88,8 +89,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Dev only: `compat/flywheel/` = Oculus Flywheel Compat (leon-o, MIT, notice `LICENSE-iris-flw-compat.txt`), upstream class
   names kept; mixins in `mixins.oculus.compat.flywheel.json` (`mixin/flw`: Flywheel + MC targets; `mixin/iris`: self-mixins
   into our classes, kept as mixins so our methods keep their shape for the standalone mod), gated by `IrisFlwCompatMixinPlugin`
-  (Flywheel loaded, `irisflw` absent, no `-Dspectacles.flywheel=false`). Flywheel `0.6.10-20` is `modCompileOnly` from
-  maven.tterrag.com.
+  (Flywheel loaded, `irisflw` absent, no `-Dspectacles.flywheel=false`). Flywheel is `modCompileOnly files(...)`:
+  build.gradle extracts it from `libs/create-1.19.2-*.jar` (Create bundles it; no Maven has 0.6.9+ for 1.19.2, tterrag 404s)
+  into `libs/flywheel-forge-1.19.2.jar`; CI downloads Create 1.19.2-0.5.1.i from Modrinth (SHA-512 from Modrinth's API).
 - Dev only: `config/ExperimentalConfig` (options, `config/oculus-experimental.properties`), `gui/screen/ExperimentalScreen`,
   `pipeline/PassTiming` (timestamp queries + nanoTime per pass, whole-frame FPS/1% low on Forge's RenderTickEvent, frames with a
   menu open skipped; overlay and log).
