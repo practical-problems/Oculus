@@ -185,8 +185,8 @@ Needs JDK 17 (JDK 21+ fails to compile). Put `libs/DistantHorizons-3.3.3-1.19.2-
   experimental optimizations, the `RenderTargets` depth fix and the idea for the pass timing tool. Ported code is marked
   "(Emberlens)" in comments; [BACKPORT_CANDIDATES.md](BACKPORT_CANDIDATES.md) lists each change with its Emberlens commit.
   Nothing from Emberlens's companion Embeddium fork (Emberbium) is used or required.
-- **leon-o (Red Face)**: [Oculus Flywheel Compat](https://github.com/leon-o/iris-flw-compat) (MIT), built into the dev branch under
-  `compat/flywheel`; its license is in `LICENSE-iris-flw-compat.txt`.
+- **leon-o and contributors**: [Iris & Oculus Flywheel Compat](https://github.com/leon-o/iris-flw-compat) (MIT; its license names
+  leon-o's other Git name, Red Face), built into the dev branch under `compat/flywheel`; the license is in `LICENSE-iris-flw-compat.txt`.
 - **coderbot, IMS212 and contributors**: the original Iris.
 
 ## Contributors
