@@ -103,6 +103,13 @@ Agreed plan (user, 2026-11-23):
    when shaders switch) instead of choosing the 52-byte reader/writer live from `isShaderPackInUse()`.
 5. Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
 
+Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, version 1.1.1-dev), untested in game. Package
+`net.coderbot.iris.compat.flywheel` (45 files, upstream class names kept), config `mixins.oculus.compat.flywheel.json` with
+`IrisFlwCompatMixinPlugin` (Flywheel present, `irisflw` absent, `-Dspectacles.flywheel=false` not set; logs which case applies).
+Its 8 mixins into Oculus classes stay self-mixins rather than plain code, so our classes keep their shape and the standalone
+mod keeps working against them. Flywheel comes from maven.tterrag.com as `modCompileOnly` (`flywheel-forge-1.19.2:0.6.10-20`),
+not a CI download; 0.6.11 differs only in buffer/fence code we don't touch. Next: step 3 (parity test), then step 4.
+
 Notes (user ideas + source check, 2026-11-23):
 - Take only the `irisflw` classes. On their 1.19.2 branch `1.0.3` bundled Flywheel via Loom `include(...)`; commit `28ec825`
   ("Will not include the flywheel in jar", the `1.0.3b` bump) removed it, so the source is compile-only against
