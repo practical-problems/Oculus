@@ -11,7 +11,7 @@ for Forge 1.19.2, focused on Distant Horizons. It was called Oculus until 2026-1
 ## TL;DR:
 Spectacles is Oculus 1.6.9 for Forge 1.19.2 with the Distant Horizons 3.3.3 support of Oculus 1.8.0 backported: LODs with shaders, LOD shadows,
 DH beacon beams and clouds. Tested with Complementary + Euphoria, Photon, Bliss and Sildur's Vibrant ([TEST_RESULTS.md](TEST_RESULTS.md)).
-Dev branch only: optional optimizations from Emberlens and a CPU/GPU timing overlay on a new Experimental page (all off by default, not yet tested).
+Dev branch only: optional optimizations from Emberlens and a CPU/GPU timing overlay on a new Experimental page (all off by default; first batch tested in game).
 
 ## Requirements and installation
 - **Minecraft 1.19.2 with Forge.**
@@ -45,9 +45,9 @@ back without a restart. With shaders off, LODs render as normal.
 - **Why the version says `1.8.0`:** Distant Horizons only accepts Oculus 1.8.0 or newer, so the version label inside the mod
   starts with `1.8.0`. The mod ID (`oculus`), the Java packages and the settings files (`config/oculus*.properties`) are also
   unchanged, so DH, Oculus Flywheel Compat and other mods that look for Oculus keep working.
-- **Dev branch:** this is the `dh-3.3.3-mekanism-dev` branch, building `spectacles-mc1.19.2-1.1.0-dev.jar` until 1.1.0 is released.
-  It adds an Experimental page with optional Emberlens optimizations and a CPU/GPU timing overlay, all off by default and not yet
-  tested in game (details under Changes).
+- **Dev branch:** this is the `dh-3.3.3-mekanism-dev` branch, building `spectacles-mc1.19.2-1.1.1-dev.jar` until 1.1.1 is released.
+  It adds an Experimental page with optional Emberlens optimizations and a CPU/GPU timing overlay, all off by default; the first
+  batch is tested in game (details under Changes). Built-in Oculus Flywheel Compat support is in progress.
 
 ## Known quirks (not Spectacles bugs)
 These come from other mods or shader packs; they are listed so they are not reported as Spectacles bugs.
@@ -159,7 +159,7 @@ overdraw prevention) cut the same zone out of the beam; Minecraft's own beam cov
 
 **Oculus Flywheel Compat** raised FPS with Photon by about a third around Create contraptions in testing.
 
-**Experimental page (dev branch, not yet tested in game).** The shader pack screen's "Experimental..." button opens global options
+**Experimental page (dev branch; first batch tested in game 2026-12-04).** The shader pack screen's "Experimental..." button opens global options
 (saved in `config/oculus-experimental.properties`, not per pack) for small CPU optimizations ported from the
 [Emberlens](https://github.com/shuttheirprayer/Emberlens) fork. Everything is off by default, and with everything off Spectacles
 runs the same code as before. Each option's tooltip gives what it does, the expected benefit, a risk level and when it applies.
