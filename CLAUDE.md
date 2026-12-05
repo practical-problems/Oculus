@@ -7,7 +7,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
   Distant Horizons features of real Oculus 1.8.0 (Asek3/Oculus `1.20.1-new`), Mekanism fixes (Asek3 1.19.2 / Mekalus), PolarBearEs's
   DH integration (built on fangyu-mc's oculus-dh3-compat), and on dev the Emberlens optimizations.
-- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.1-dev). Stable must stay an ancestor of
+- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.1b). Stable must stay an ancestor of
   dev: commit shared docs on stable and merge stable into dev (`-s ours` when dev must keep its own version of a file).
 - The user tests in game (Prism instance with a ~400-mod pack, a backup world, Java 24, RTX 5070 Ti laptop,
   Embeddium 0.3.18.1, render distance 4, DH 128 chunks) and builds with JDK 17 in IntelliJ.
@@ -38,7 +38,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   in a village with Photon, nothing measurable on GPU-bound scenes or with shaders off. Flywheel Compat with the options was not
   tested: it moves to our own `compat/flywheel` integration. With shaders off the timing log now prints
   `Frame timing, last N s: fps=...` (`dfa46cb`).
-- Dev 1.1.1-dev: **Oculus Flywheel Compat built in** (`f8e6694`, plan steps 1-2, untested in game): `compat/flywheel`, see Code map.
+- Dev 1.1.1b: **Oculus Flywheel Compat built in** (`f8e6694`, plan steps 1-2, untested in game): `compat/flywheel`, see Code map.
   Test next (plan step 3): build, remove the standalone `oculus-flywheel-compat` jar, log line "Built-in Flywheel compat active",
   Photon near moving and stationary Create contraptions (standalone gave 67-81 -> 90-110 FPS), shadows, clean log; batch 1
   options on and off there. Then step 4: fix the shader-toggle crash (rebuild Flywheel models/programs on pipeline change).
@@ -55,7 +55,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 ## Build and CI
 - JDK 17 (JDK 21+ fails in repackaged commons-collections). Loom `dev.architectury.loom 1.2-SNAPSHOT`, Gradle 8.1.1.
 - `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`). `mod_version` names the jar (stable `1.0.0`,
-  dev `1.1.1-dev`); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
+  dev `1.1.1b`; dev versions always end in `b`, user 2026-12-04); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512, builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
 - A good build prints about 19 mixin warnings ("target is public", "Unable to locate ... mapping", `setActive`, `@Overwrite`): noise.
