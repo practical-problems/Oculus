@@ -41,12 +41,15 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Dev 1.1.1b: **Oculus Flywheel Compat built in** (`f8e6694`, plan steps 1-2, untested in game): `compat/flywheel`, see Code map.
   Test next (plan step 3): build, remove the standalone `oculus-flywheel-compat` jar, log line "Built-in Flywheel compat active",
   Photon near moving and stationary Create contraptions (standalone gave 67-81 -> 90-110 FPS), shadows, clean log; batch 1
-  options on and off there. Then step 4: fix the shader-toggle crash (rebuild Flywheel models/programs on pipeline change).
+  options on and off there, and **switch shaders on and off inside a world** (crash fix `f59118d`: stale force-BLOCK flag on
+  Flywheel's reused BufferBuilders; plus reader-by-data-size safety net and program-cache leak fix; reload order was already
+  right, see `BACKPORT_CANDIDATES.md`). Expect no "Flywheel compat: a block model was built ..." warning; if it shows, the
+  safety net caught a mismatch.
 - Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
   with NoAI (undo: `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
   the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
-- Next: (1) parity-test the built-in Flywheel Compat, then fix its shader-toggle crash; (2) batch 2: vertex writing (16-18). Plans and requirements:
+- Next: (1) test the built-in Flywheel Compat and its toggle-crash fix; (2) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
 - Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix, the only stable-worthy fix on dev so far; user 2026-12-04:
   not worth a bump alone).
@@ -88,7 +91,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Faintly glowing modded blocks (Serene Shrubbery, AE2 certus buds) glow as LODs: DH behaviour; add them to DH's
   `ignoredRenderBlockCsv` (exact IDs).
 - DH clouds clash with pack clouds; they are hidden when the pack turns vanilla clouds off.
-- Oculus Flywheel Compat (standalone and our built-in copy until fixed) crashes when shaders are switched on inside a world; a one-off
+- The standalone Oculus Flywheel Compat crashes when shaders are switched on inside a world (fixed in our built-in copy, `f59118d`); a one-off
   `NoClassDefFoundError: DhApiWorldUnloadEvent` on Save and Quit (seen once, never came back; suspects DH/Java 24); Photon's harmless "#endif without #if" log line;
   YUNG's "broken basalt columns" log spam while DH generates the Nether.
 
