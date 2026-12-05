@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.coderbot.iris.compat.flywheel.IrisFlw;
 import net.coderbot.iris.compat.flywheel.accessors.BufferBuilderAccessor;
 
-@Mixin(ShadeSeparatingVertexConsumer.class)
+// Spectacles: remap = false, every member here is Flywheel's own (the AP found no mapping for "prepare" and failed the build).
+@Mixin(value = ShadeSeparatingVertexConsumer.class, remap = false)
 public class MixinShadeSeparatingVertexConsumer implements BlockSensitiveBufferBuilder {
 
     // Mixin this class to implement BlockSensitiveBufferBuilder interface
