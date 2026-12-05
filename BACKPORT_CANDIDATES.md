@@ -76,6 +76,15 @@ the sign), and all callers, including other mods' writers, only see the packed r
 > the current quad (`[quadStart, quadStart + vertices * stride)`) and inside the buffer's capacity. Off by default, dev only;
 > it logs the first mismatch with the format, vertex index, field and both values, then disables itself.
 
+> Fast-path counters for 16-18 (user, 2026-12-04): lightweight, aggregated counters, never per-vertex logging. Count fast-path hits
+> and fallbacks per item, with fallbacks split by reason (format not the exact Iris layout, default color set, mid-vertex
+> `elementIndex != 0`, not enough capacity, startup layout check failed, other). Reported through the pass timing tool: one
+> summary per timing-log interval appended to the log line and a row on the overlay (hits, fallbacks, top reasons, hit rate),
+> reset each interval. Counting only runs while a separate dev toggle "Fast-path stats" is on (one static boolean check
+> otherwise) and is off for the final performance measurements; it must not change which path is taken. BufferBuilders are also
+> used off the render thread (e.g. Flywheel's thread-local model builders), so the counters must be thread-safe and cheap
+> (`LongAdder` or per-thread counts summed at report time), not plain shared ints.
+
 ## Optional features
 
 | # | Change | Emberlens commit | Notes | Status |
