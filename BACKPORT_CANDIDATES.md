@@ -115,7 +115,7 @@ pipeline assigned, then `allChanged()` because shader on/off flips the extended 
 `ReloadRenderersEvent`: program caches, instance worlds, Create's contraptions; programs recompile on the next frame). Root
 cause: `MixinShadeSeparatingVertexConsumer` set the force-BLOCK-format flag while shaders were off and never cleared it, so
 Flywheel's reused BufferBuilders kept producing 32-byte data after shaders were switched on, read by the 52-byte reader. Now set
-from the current state every time; plus a safety net (reader chosen from the data size, BlockModel accepts TERRAIN data with
+from the current state every time; plus a safety net (`65c035b`: the reader is chosen from the VertexFormat BlockModel was given, BlockModel accepts TERRAIN data with
 shaders off, one warning on a mismatch) and a fix for the program cache keeping destroyed pipelines. Next: step 3 (parity test,
 including switching shaders on and off inside a world).
 
