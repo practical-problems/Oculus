@@ -37,9 +37,8 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   **half tested in game** (2026-11-29): baseline matches 1.0.0; timing, rain, day cycle and F5 pass; no measurable gain on a light
   scene. Still to do: village/Create visuals and a clean alternating off/on comparison, shaders off, Flywheel Compat with options.
   FPS logging (`6992412`) needs a rebuild before it can be used.
-- Also next session: Bliss's own "Old Light Leak Fix" option (`OLD_LIGHTLEAK_FIX`, Direct Light menu, off by default; scales
-  sunlight by eye + surface sky light like other packs) with the DH shadowmap off, render distance 4, sealed shallow cave at 17:00.
-  If the cave goes dark, add it to the README's Bliss cave tip as a second fix (side effect: low-skylight sunlit spots darker).
+- 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
+  the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
 - Next: (1) finish testing batch 1 (checklist in the 2026-11-29 RESULT file); (2) integrate Oculus Flywheel Compat as
   `compat/flywheel` and fix its shader-toggle crash; (3) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
