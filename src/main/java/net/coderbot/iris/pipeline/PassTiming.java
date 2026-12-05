@@ -3,6 +3,7 @@ package net.coderbot.iris.pipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.coderbot.iris.Iris;
+import net.coderbot.iris.compat.flywheel.FlwCompatStatus;
 import net.coderbot.iris.config.ExperimentalConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -57,6 +58,9 @@ public final class PassTiming {
 	/** Rows of {label, cpu ms, gpu ms}; row 0 is the header. */
 	private static List<String[]> overlayRows = new ArrayList<>();
 	private static long logWindowStart;
+	// Last "Timing config" line written, so a new one is logged when logging starts or the configuration changes.
+	private static String lastLoggedConfig;
+	private static String jarVersion;
 
 	/** Whole-frame times in ns for the overlay and log windows, measured between consecutive render ticks. */
 	private static final FrameTimes overlayFrames = new FrameTimes();
@@ -205,6 +209,7 @@ public final class PassTiming {
 			}
 		} else {
 			logWindowStart = 0;
+			lastLoggedConfig = null;
 		}
 	}
 
@@ -362,8 +367,44 @@ public final class PassTiming {
 			any = true;
 		}
 		if (any) {
+			String config = configLine();
+			if (!config.equals(lastLoggedConfig)) {
+				// Written when logging starts and whenever the setup changed since the last entry. An entry whose window
+				// spans a change mixes both setups; the config line describes the state at its end.
+				Iris.logger.info(config);
+				lastLoggedConfig = config;
+			}
 			Iris.logger.info(line.toString());
 		}
+	}
+
+	/** Which setup produced the following timing entries (separate launches, e.g. built-in vs standalone Flywheel compat). */
+	private static String configLine() {
+		StringBuilder options = new StringBuilder();
+		for (ExperimentalConfig.Option option : ExperimentalConfig.OPTIONS) {
+			if (!ExperimentalConfig.GROUP_TIMING.equals(option.group) && option.isOn()) {
+				options.append(options.length() == 0 ? "" : ", ").append(option.name);
+			}
+		}
+		return "Timing config: Spectacles " + jarVersion()
+			+ " | shader pack: " + Iris.getCurrentPackName()
+			+ " | Flywheel compat: " + FlwCompatStatus.status
+			+ " | experimental options on: " + (options.length() == 0 ? "none" : options);
+	}
+
+	private static String jarVersion() {
+		if (jarVersion == null) {
+			jarVersion = "unknown";
+			try (java.io.InputStream in = PassTiming.class.getResourceAsStream("/spectacles-version.properties")) {
+				if (in != null) {
+					java.util.Properties properties = new java.util.Properties();
+					properties.load(in);
+					jarVersion = properties.getProperty("version", "unknown");
+				}
+			} catch (java.io.IOException ignored) {
+			}
+		}
+		return jarVersion;
 	}
 
 	/** Forge RenderGuiEvent.Post listener. */

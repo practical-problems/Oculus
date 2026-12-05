@@ -70,10 +70,15 @@ def modLabel = project.findProperty("mod_label") ?: project.version
 
 processResources {
 	inputs.property "version", modLabel
+	inputs.property "jarVersion", project.version
 
 	filesMatching("META-INF/mods.toml") {
         expand "version": modLabel
     }
+	// Spectacles' own version (mod_version) for logs; mods.toml carries the 1.8.0 label DH checks.
+	filesMatching("spectacles-version.properties") {
+		expand "jarVersion": project.version
+	}
 }
 
 java {

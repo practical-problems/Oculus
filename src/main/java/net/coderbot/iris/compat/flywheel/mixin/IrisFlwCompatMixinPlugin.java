@@ -1,5 +1,6 @@
 package net.coderbot.iris.compat.flywheel.mixin;
 
+import net.coderbot.iris.compat.flywheel.FlwCompatStatus;
 import net.minecraftforge.fml.loading.FMLLoader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -12,7 +13,8 @@ import java.util.Set;
 
 /**
  * Decides whether the built-in Oculus Flywheel Compat mixins apply: only when Flywheel is installed, the standalone
- * Oculus Flywheel Compat mod ({@code irisflw}) is not, and the dev kill switch {@code -Dspectacles.flywheel=false} is not set.
+ * Oculus Flywheel Compat mod ({@code irisflw}) is not, and the kill switch {@code -Dspectacles.flywheel=false} is not set
+ * (a diagnostic switch to isolate a suspected integration problem, not a performance setting).
  * Everything here runs during mixin bootstrap, so it must not load Spectacles or Minecraft classes.
  */
 public class IrisFlwCompatMixinPlugin implements IMixinConfigPlugin {
@@ -29,12 +31,16 @@ public class IrisFlwCompatMixinPlugin implements IMixinConfigPlugin {
 		isActive = flywheel && !standalone && !killSwitch;
 
 		if (!flywheel) {
+			FlwCompatStatus.status = "not installed";
 			LOGGER.info("Flywheel not installed; built-in Flywheel compat off.");
 		} else if (standalone) {
+			FlwCompatStatus.status = "standalone mod";
 			LOGGER.info("Standalone Oculus Flywheel Compat (irisflw) is installed; using it, built-in Flywheel compat off.");
 		} else if (killSwitch) {
-			LOGGER.info("Built-in Flywheel compat turned off by -Dspectacles.flywheel=false.");
+			FlwCompatStatus.status = "off (kill switch)";
+			LOGGER.info("Built-in Flywheel compat turned off by -Dspectacles.flywheel=false (diagnostic switch, not a performance setting).");
 		} else {
+			FlwCompatStatus.status = "built-in";
 			LOGGER.info("Built-in Flywheel compat active (Flywheel instancing with shader packs).");
 		}
 	}
