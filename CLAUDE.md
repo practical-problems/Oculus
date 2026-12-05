@@ -58,6 +58,12 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   2026-12-04 Run B (Photon, hose pulley + mechanical crafter): no crash over off->on->off->on, visuals matched the reference,
   but the warning appeared once after the first off->on: Flywheel's ModelUtil calls begin() before prepare(), so the flag
   set in prepare() lagged one model. Fixed in `c5b047d` (decide at begin() time); retest the toggles, expect no warning.
+  Batch 1 at this spot (GPU-bound, Photon, off/on/off/on, 30 s entries): no FPS or visual change; `dh_lods` CPU 0.52 -> 0.60
+  and translucent 0.72 -> 0.80 ms with options on, in both on stretches, while `gbuffers_opaque` (which contains `dh_lods`)
+  and world totals stayed the same; 1% low differences were noise. Open observation, not a problem. Possible explanations
+  (user, 2026-12-04): work redistribution (an option moves CPU work into the DH interval), instrumentation effects (timer
+  start/end points shift what lands in each interval), or measurement variation (less likely, the shift repeated). To
+  tell them apart later: turn options on in groups and see which one moves `dh_lods` and where the time leaves from.
   If the warning shows: find and fix the path first. Self-repair (`Backend.reloadWorldRenderers()` on a mismatch) is not
   implemented on purpose (frame spike, repeated reloads, hides the real bug); if ever needed: one deferred reload per
   pipeline transition, guarded against repeat requests (user, 2026-12-04).
