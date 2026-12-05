@@ -48,6 +48,13 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   effects. Screenshot both. No "Flywheel compat: a block model was built ..." warning: it means the safety net caught a
   path the fix missed, and that model then lacks the extra shader attributes (zeros), i.e. it may look wrong until rebuilt.
   Both the thread-local format handoff and the full rebuild on toggle are only checked by code reading until this passes.
+  Toggle sequences, each from a fresh launch (user, 2026-12-04): start ON -> OFF -> ON (rebuild after disabling);
+  **start OFF -> ON** (the original stale 32-byte crash, contraptions never built in the shader format first: most
+  important); ON -> OFF -> ON repeatedly (repeated pipeline/cache invalidation); ON, then Photon -> Bliss (pack switch,
+  program-cache cleanup). The timing log writes a "Timing config:" line (version, shader pack, Flywheel compat
+  built-in/standalone/off/not installed, options on) at its start and on every change, so separate launches stay
+  attributable. `-Dspectacles.flywheel=false` is a diagnostic kill switch only (to isolate a suspected integration
+  problem), never a performance setting or A/B arm.
   If the warning shows: find and fix the path first. Self-repair (`Backend.reloadWorldRenderers()` on a mismatch) is not
   implemented on purpose (frame spike, repeated reloads, hides the real bug); if ever needed: one deferred reload per
   pipeline transition, guarded against repeat requests (user, 2026-12-04).
