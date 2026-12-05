@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "plugin": "net.coderbot.iris.compat.flywheel.mixin.IrisFlwCompatMixinPlugin",
+  "package": "net.coderbot.iris.compat.flywheel.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MixinLevelRender",
+    "flw.IrisHandlerMixin",
+    "flw.MixinInstancedRenderDispatcher",
+    "flw.MixinProgramCompiler",
+    "flw.MixinWorldProgram",
+    "flw.AccessorVertexCompiler",
+    "flw.MixinWorldModelBuilder",
+    "flw.vertex.MixinBufferBuilder",
+    "flw.vertex.MixinFormats",
+    "flw.vertex.MixinBlockModel",
+    "flw.vertex.MixinShadeSeparatingVertexConsumer",
+    "flw.vertex.MixinCubiodBuilder",
+    "iris.ProgramSetMixin",
+    "iris.MixinIrisRenderingPipeline",
+    "iris.MixinShaderPackSourceNames",
+    "iris.MixinProgramSamplers",
+    "iris.MixinProgramSource",
+    "iris.MixinProgramDirectives",
+    "iris.AccessorExtendedShader",
+    "iris.MixinShadowRenderer"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

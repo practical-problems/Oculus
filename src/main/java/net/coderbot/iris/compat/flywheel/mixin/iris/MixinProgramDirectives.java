@@ -1,0 +1,31 @@
+// Ported from Oculus Flywheel Compat (leon-o/iris-flw-compat, branch 1.19.2 at 28ec825), MIT License,
+// Copyright (c) 2022 Red Face. Full notice: LICENSE-iris-flw-compat.txt. Changes for Spectacles are marked.
+package net.coderbot.iris.compat.flywheel.mixin.iris;
+
+import net.coderbot.iris.gl.blending.AlphaTest;
+import net.coderbot.iris.shaderpack.ProgramDirectives;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.coderbot.iris.compat.flywheel.accessors.ProgramDirectivesAccessor;
+
+import java.util.Optional;
+
+@Mixin(value = ProgramDirectives.class,remap = false)
+public class MixinProgramDirectives implements ProgramDirectivesAccessor {
+    @Unique
+    private AlphaTest flwAlphaTestOverride;
+
+    @Override
+    public void setFlwAlphaTestOverride(AlphaTest alphaTest) {
+        flwAlphaTestOverride = alphaTest;
+    }
+
+    @Inject(method = "getAlphaTestOverride", at = @At("HEAD"), cancellable = true)
+    private void injectAlphaTestOverride(CallbackInfoReturnable<Optional<AlphaTest>> cir){
+        if (flwAlphaTestOverride!=null)
+            cir.setReturnValue(Optional.of(flwAlphaTestOverride));
+    }
+}

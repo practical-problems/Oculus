@@ -15,6 +15,7 @@ loom {
 				"mixins.oculus.fixes.maxfpscrash.json",
 				"oculus-batched-entity-rendering.mixins.json",
 				"mixins.oculus.compat.dh.json",
+				"mixins.oculus.compat.flywheel.json",
 				"mixins.oculus.compat.sodium.json",
 				"mixins.oculus.compat.indigo.json",
 				"mixins.oculus.compat.indium.json"
@@ -39,6 +40,14 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
+	maven {
+		// Flywheel 0.6.9+ for 1.19.2 is only published here (Create bundles it); compile-only, never shipped.
+		name = "tterrag"
+		url = "https://maven.tterrag.com/"
+		content {
+			includeGroup "com.jozufozu.flywheel"
+		}
+	}
 }
 
 dependencies {
@@ -50,6 +59,8 @@ dependencies {
 	// DH 3.3.3 for 1.19.2: drop DistantHorizons-3.3.3-1.19.2-fabric-forge.jar into ./libs (git-ignored).
 	// compileOnly (not modCompileOnly): we only need DH's own interfaces, and the jar is a merged fabric+forge build.
 	compileOnly files("libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar")
+	// Flywheel 0.6.10 (Create 0.5.1's) for the built-in Oculus Flywheel Compat (compat/flywheel); compile-only.
+	modCompileOnly("com.jozufozu.flywheel:flywheel-forge-1.19.2:0.6.10-20") { transitive = false }
 	//modCompileOnly "me.jellysquid.mods:Rubidium:0.6.3"
 }
 

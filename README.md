@@ -47,7 +47,9 @@ back without a restart. With shaders off, LODs render as normal.
   unchanged, so DH, Oculus Flywheel Compat and other mods that look for Oculus keep working.
 - **Dev branch:** this is the `dh-3.3.3-mekanism-dev` branch, building `spectacles-mc1.19.2-1.1.1-dev.jar` until 1.1.1 is released.
   It adds an Experimental page with optional Emberlens optimizations and a CPU/GPU timing overlay, all off by default; the first
-  batch is tested in game (details under Changes). Built-in Oculus Flywheel Compat support is in progress.
+  batch is tested in game (details under Changes). It also has Oculus Flywheel Compat built in (being tested): Create's Flywheel
+  instancing keeps working under shader packs without the separate mod. If the separate mod is installed, Spectacles leaves the
+  work to it.
 
 ## Known quirks (not Spectacles bugs)
 These come from other mods or shader packs; they are listed so they are not reported as Spectacles bugs.
@@ -183,6 +185,8 @@ Needs JDK 17 (JDK 21+ fails to compile). Put `libs/DistantHorizons-3.3.3-1.19.2-
   experimental optimizations, the `RenderTargets` depth fix and the idea for the pass timing tool. Ported code is marked
   "(Emberlens)" in comments; [BACKPORT_CANDIDATES.md](BACKPORT_CANDIDATES.md) lists each change with its Emberlens commit.
   Nothing from Emberlens's companion Embeddium fork (Emberbium) is used or required.
+- **leon-o (Red Face)**: [Oculus Flywheel Compat](https://github.com/leon-o/iris-flw-compat) (MIT), built into the dev branch under
+  `compat/flywheel`; its license is in `LICENSE-iris-flw-compat.txt`.
 - **coderbot, IMS212 and contributors**: the original Iris.
 
 ## Contributors
