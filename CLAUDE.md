@@ -89,6 +89,10 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - LOD shadows: fly ~25 blocks up so the ground below is LODs, or put a tall LOD object between you and a low sun; compare on/off
   from the same spot after chunks settle. DH's F3 line "Shadow VBO Render Count" shows shadow culling.
 - Create/Flywheel: test near moving and stationary contraptions with Photon.
+- Test matrix (user, 2026-12-04), each from a fixed spot, time and weather: **Photon village** = CPU / entity / Flywheel
+  benchmark (mobs frozen with NoAI); **Bliss sun-facing hillside** (DH shadowmap on, 4096, shadow distance 128) = LOD shadow
+  benchmark; **Bliss fog/rain** = volumetric/composite (GPU) stress test; plus **shaders off** as a "nothing broke" check.
+  Pick the cells a change can affect (CPU-side options: Photon village first).
 - A/B timing: timing log (overlay off, its text costs FPS when GPU-bound), same spot and view, no mouse movement, alternate
   off/on/off/on and compare averages; one off-then-on pair can show fake gains from drift. Reset to defaults also turns the
   timing log off. Batch 1 options are CPU-side, so compare the CPU column; a light scene is GPU-bound (Bliss composite).
