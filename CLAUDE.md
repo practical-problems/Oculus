@@ -42,7 +42,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   Test next (plan step 3): build, remove the standalone `oculus-flywheel-compat` jar, log line "Built-in Flywheel compat active",
   Photon near moving and stationary Create contraptions (standalone gave 67-81 -> 90-110 FPS), shadows, clean log; batch 1
   options on and off there, and **switch shaders on and off inside a world** (crash fix `f59118d`: stale force-BLOCK flag on
-  Flywheel's reused BufferBuilders; plus reader-by-data-size safety net and program-cache leak fix; reload order was already
+  Flywheel's reused BufferBuilders; plus safety net choosing the reader from BlockModel's real VertexFormat (65c035b) and program-cache leak fix; reload order was already
   right, see `BACKPORT_CANDIDATES.md`). Expect no "Flywheel compat: a block model was built ..." warning; if it shows, the
   safety net caught a mismatch.
 - Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
