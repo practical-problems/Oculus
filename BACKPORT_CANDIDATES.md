@@ -124,7 +124,7 @@ Agreed plan (user, 2026-11-23), with progress:
    when shaders switch) instead of choosing the 52-byte reader/writer live from `isShaderPackInUse()`.
 5. (Next after 3.) Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
 
-Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, version 1.1.1-dev), untested in game. Package
+Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, now version 1.1.0b1), untested in game. Package
 `net.coderbot.iris.compat.flywheel` (45 files, upstream class names kept), config `mixins.oculus.compat.flywheel.json` with
 `IrisFlwCompatMixinPlugin` (Flywheel present, `irisflw` absent, `-Dspectacles.flywheel=false` not set; logs which case applies).
 Its 8 mixins into Oculus classes stay self-mixins rather than plain code, so our classes keep their shape and the standalone

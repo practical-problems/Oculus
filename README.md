@@ -46,7 +46,7 @@ back without a restart. With shaders off, LODs render as normal.
 - **Why the version says `1.8.0`:** Distant Horizons only accepts Oculus 1.8.0 or newer, so the version label inside the mod
   starts with `1.8.0`. The mod ID (`oculus`), the Java packages and the settings files (`config/oculus*.properties`) are also
   unchanged, so DH, Oculus Flywheel Compat and other mods that look for Oculus keep working.
-- **Dev branch:** this is the `dh-3.3.3-mekanism-dev` branch, building `spectacles-mc1.19.2-1.1.1b.jar` (dev versions end in `b`) until 1.1.1 is released.
+- **Dev branch:** this is the `dh-3.3.3-mekanism-dev` branch, building betas of 1.1.0: `spectacles-mc1.19.2-1.1.0b1.jar` now (batch 1 and built-in Flywheel Compat), `1.1.0b2` with the next batch.
   It adds an Experimental page with optional Emberlens optimizations and a CPU/GPU timing overlay, all off by default; the first
   batch is tested in game (details under Changes). It also has Oculus Flywheel Compat built in (being tested): Create's Flywheel
   instancing keeps working under shader packs without the separate mod. If the separate mod is installed, Spectacles leaves the

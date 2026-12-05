@@ -7,7 +7,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
   Distant Horizons features of real Oculus 1.8.0 (Asek3/Oculus `1.20.1-new`), Mekanism fixes (Asek3 1.19.2 / Mekalus), PolarBearEs's
   DH integration (built on fangyu-mc's oculus-dh3-compat), and on dev the Emberlens optimizations.
-- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.1b). Stable must stay an ancestor of
+- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.0b1). Stable must stay an ancestor of
   dev: commit shared docs on stable and merge stable into dev (`-s ours` when dev must keep its own version of a file).
 - The user tests in game (Prism instance with a ~400-mod pack, a backup world, Java 24, RTX 5070 Ti laptop,
   Embeddium 0.3.18.1, render distance 4, DH 128 chunks) and builds with JDK 17 in IntelliJ.
@@ -33,7 +33,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Stable: **Spectacles 1.0.0 released 2026-11-23** (GitHub release `v1.0.0`, tag on `1a52897`, jar built by CI). Release flow:
   the user pushes the tag, CI drafts the release with the jar, the user pastes the notes and publishes (the sandbox cannot push tags
   or edit releases). Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix; alone not worth a bump).
-- Dev 1.1.1b: Experimental page with batch 1 (13 Emberlens toggles) **tested and done**: small CPU gain where CPU-bound
+- Dev 1.1.0b1: Experimental page with batch 1 (13 Emberlens toggles) **tested and done**: small CPU gain where CPU-bound
   (village), neutral elsewhere, no visual cost. Pass timing tool with FPS/1% low and a "Timing config:" line per setup.
 - Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`), half tested 2026-12-04: startup clean, shader toggles inside a
   world no longer crash, visuals match; one safety-net warning (begin-before-prepare lag) fixed in `c5b047d`, untested.
@@ -63,7 +63,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - JDK 17 (JDK 21+ fails in repackaged commons-collections). Loom `dev.architectury.loom 1.2-SNAPSHOT`, Gradle 8.1.1.
 - `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`); dev also needs a `libs/create-1.19.2-*.jar`
   (Flywheel is extracted from it, see Code map). `mod_version` names the jar (stable `1.0.0`,
-  dev `1.1.1b`; dev versions always end in `b`, user 2026-12-04); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
+  dev `1.1.0b1`; dev builds are betas of the next release, `<next version>b<N>` with N counting up per batch: batch 1 = `1.1.0b1`, batch 2 = `1.1.0b2`; user 2026-12-05, replaces the 2026-12-04 "ends in b" rule); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512 (dev also downloads Create for
   Flywheel), builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
