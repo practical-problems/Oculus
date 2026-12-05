@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import net.coderbot.iris.compat.flywheel.IrisFlw;
 import net.coderbot.iris.compat.flywheel.accessors.BufferBuilderAccessor;
 
 // Spectacles: remap = false, every member here is Flywheel's own (the AP found no mapping for "prepare" and failed the build).
@@ -28,16 +27,16 @@ public class MixinShadeSeparatingVertexConsumer implements BlockSensitiveBufferB
 
     @Inject(method = "prepare", at = @At("TAIL"))
     public void irisflw$prepare(VertexConsumer shadedConsumer, VertexConsumer unshadedConsumer, CallbackInfo ci) {
-        // Spectacles fix (shader-toggle crash): upstream only ever set the flag to true (while shaders were off) and never
-        // cleared it. Flywheel reuses these BufferBuilders (thread-local in ModelUtil), so after shaders were switched on
-        // in a world they kept building 32-byte BLOCK data, which BlockModel then read with the 52-byte Iris reader
-        // (EXCEPTION_ACCESS_VIOLATION in ExtendedBlockWriterUnsafe.writeVertex). Set it from the current state every time.
-        boolean forceBlockFormat = !IrisFlw.isUsingExtendedVertexFormat();
+        // Spectacles fix (shader-toggle crash): upstream set the flag to true only while shaders were off and never cleared
+        // it, so Flywheel's reused BufferBuilders (thread-local in ModelUtil) kept building 32-byte BLOCK data after shaders
+        // were switched on, read by the 52-byte Iris reader (EXCEPTION_ACCESS_VIOLATION in
+        // ExtendedBlockWriterUnsafe.writeVertex). The flag now just marks these builders as Flywheel's; MixinBufferBuilder
+        // decides at begin() time from the current state (ModelUtil calls begin() before prepare()).
         if (shadedConsumer instanceof BufferBuilderAccessor bufferBuilderAccessor) {
-            bufferBuilderAccessor.irisflw$setForceBlockFormat(forceBlockFormat);
+            bufferBuilderAccessor.irisflw$setForceBlockFormat(true);
         }
         if (unshadedConsumer instanceof BufferBuilderAccessor bufferBuilderAccessor) {
-            bufferBuilderAccessor.irisflw$setForceBlockFormat(forceBlockFormat);
+            bufferBuilderAccessor.irisflw$setForceBlockFormat(true);
         }
     }
 

@@ -31,7 +31,13 @@ public class MixinBufferBuilder implements BufferBuilderAccessor {
     private VertexFormat irisflw$begin(VertexFormat format) {
         // If forceBlockFormat is true, we set the format to BLOCK.
         // Notice that we only handle the format when shader pack is in use.
-        if (irisFlw$forceBlockFormat && IrisFlw.isShaderPackInUse())
+        // Spectacles fix: the flag now only marks Flywheel's model builders (set in ShadeSeparatingVertexConsumer.prepare),
+        // and whether to force BLOCK is decided here, from the state at begin() time. Flywheel's ModelUtil calls begin()
+        // BEFORE prepare(), so a decision made in prepare() applied to the next model: the first model built after shaders
+        // were switched on was still built in the 32-byte format (caught by the reader safety net, 2026-12-04 test).
+        // Forcing BLOCK is only meant for "shaders on but the extended format not used", which today never happens
+        // (isUsingExtendedVertexFormat() == isShaderPackInUse()), so Iris's own decision in this same begin() call stands.
+        if (irisFlw$forceBlockFormat && IrisFlw.isShaderPackInUse() && !IrisFlw.isUsingExtendedVertexFormat())
         {
             extending = false;
             return DefaultVertexFormat.BLOCK;
