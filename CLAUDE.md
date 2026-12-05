@@ -74,6 +74,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   picks the LOD vertex format from `isShaderPackInUse()` (16-byte with shaders, what our `dh_terrain` path reads; 24-byte
   block-model format without), so a shader toggle switches formats. Unconfirmed failure mode, test before fixing anything:
   shaders OFF -> load LODs -> ON -> OFF -> ON, watch for stretched geometry, missing terrain, corrupted textures, errors.
+  **Temporary branch `dh-3.4.0`** (from dev, `1ba777c`, user 2026-12-04): dev built against DH 3.4.0 (mixin handler takes
+  `DhApiRenderParam`, build and CI use the 3.4.0 jar, version `1.1.1-dh340b`); its CLAUDE.md has the test plan. Dev itself
+  stays on 3.3.3. Merge dev into it to pick up dev changes; decide one-jar-for-both vs a 3.4.0 line before merging back.
 - Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix, the only stable-worthy fix on dev so far; user 2026-12-04:
   not worth a bump alone).
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
