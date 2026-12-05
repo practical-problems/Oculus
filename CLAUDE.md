@@ -36,14 +36,17 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Dev: Experimental page (13 Emberlens toggles, CPU/GPU pass timing with FPS/1% low, `RenderTargets` depth fix). Batch 1 is
   **tested and done** (2026-12-04, results in `TEST_RESULTS.md`): no visual or stability issue; about 0.25-0.35 ms CPU (3-4%) saved
   in a village with Photon, nothing measurable on GPU-bound scenes or with shaders off. Flywheel Compat with the options was not
-  tested: it moves to our own `compat/flywheel` integration. Small pending cosmetic: with shaders off the timing log line prints an
-  empty pass list before `fps=`; print `Frame timing, last N s: fps=...` instead (do it with the next code change).
+  tested: it moves to our own `compat/flywheel` integration. With shaders off the timing log now prints
+  `Frame timing, last N s: fps=...` (`dfa46cb`).
+- Dev 1.1.1-dev: **Oculus Flywheel Compat built in** (`f8e6694`, plan steps 1-2, untested in game): `compat/flywheel`, see Code map.
+  Test next (plan step 3): build, remove the standalone `oculus-flywheel-compat` jar, log line "Built-in Flywheel compat active",
+  Photon near moving and stationary Create contraptions (standalone gave 67-81 -> 90-110 FPS), shadows, clean log; batch 1
+  options on and off there. Then step 4: fix the shader-toggle crash (rebuild Flywheel models/programs on pipeline change).
 - Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
   with NoAI (undo: `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
   the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
-- Next: (1) integrate Oculus Flywheel Compat as `compat/flywheel` and fix its shader-toggle crash (test the batch 1 options with
-  it there); (2) batch 2: vertex writing (16-18). Plans and requirements:
+- Next: (1) parity-test the built-in Flywheel Compat, then fix its shader-toggle crash; (2) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
 
@@ -64,6 +67,11 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Shader transformers for DH programs: `pipeline/transform/transformer/DHTerrainTransformer` and `DHGenericTransformer`
   (`Patch.DH`, `Patch.DH_GENERIC`).
 - `shaderpack/parsing/BooleanExpression`: `program.X.enabled` expressions. `shadowNearPlane`/`shadowFarPlane` (-1 = DH distance).
+- Dev only: `compat/flywheel/` = Oculus Flywheel Compat (leon-o, MIT, notice `LICENSE-iris-flw-compat.txt`), upstream class
+  names kept; mixins in `mixins.oculus.compat.flywheel.json` (`mixin/flw`: Flywheel + MC targets; `mixin/iris`: self-mixins
+  into our classes, kept as mixins so our methods keep their shape for the standalone mod), gated by `IrisFlwCompatMixinPlugin`
+  (Flywheel loaded, `irisflw` absent, no `-Dspectacles.flywheel=false`). Flywheel `0.6.10-20` is `modCompileOnly` from
+  maven.tterrag.com.
 - Dev only: `config/ExperimentalConfig` (options, `config/oculus-experimental.properties`), `gui/screen/ExperimentalScreen`,
   `pipeline/PassTiming` (timestamp queries + nanoTime per pass, whole-frame FPS/1% low on Forge's RenderTickEvent, frames with a
   menu open skipped; overlay and log).
@@ -78,7 +86,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Faintly glowing modded blocks (Serene Shrubbery, AE2 certus buds) glow as LODs: DH behaviour; add them to DH's
   `ignoredRenderBlockCsv` (exact IDs).
 - DH clouds clash with pack clouds; they are hidden when the pack turns vanilla clouds off.
-- Not ours: Oculus Flywheel Compat crashes when shaders are switched on inside a world (fix planned with the integration); a one-off
+- Oculus Flywheel Compat (standalone and our built-in copy until fixed) crashes when shaders are switched on inside a world; a one-off
   `NoClassDefFoundError: DhApiWorldUnloadEvent` on Save and Quit (seen once, never came back; suspects DH/Java 24); Photon's harmless "#endif without #if" log line;
   YUNG's "broken basalt columns" log spam while DH generates the Nether.
 
