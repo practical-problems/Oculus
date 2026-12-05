@@ -140,3 +140,18 @@ Pack findings during the same session (not Spectacles, not batch 1; same with al
   shadowmap off at render distance 4 (added to the README). `OLD_CAVE_DETECTION` is unrelated (cave fog and sky only).
 - 2026-12-04, Photon: name tags have a slightly darker background with shaders on than off. Most likely the pack's own
   text/name-tag shading; not checked with all options off.
+
+## 2026-12-04: dev 1.1.1b, built-in Oculus Flywheel Compat (in progress)
+
+Build `1.1.1b-20261204-2212` (dev with the built-in copy, crash fix `f59118d` and reader safety net `65c035b`; not yet the
+begin-time fix `c5b047d`), the full pack with the standalone `oculus-flywheel-compat` jar disabled, Flywheel 0.6.11-22 (bundled
+in the pack's Create), Photon v1.3b, render distance 4, DH 128 chunks. Test spot: an underground Create setup with an active hose
+pulley and mechanical crafter (Flywheel-instanced, rotating) and an idle sheet press; fixed position and view via `/tp`.
+
+| Test | Result |
+|---|---|
+| Startup | Pass: log says "Built-in Flywheel compat active"; no mixin errors from `compat/flywheel` or the DH mixins; Bliss and Photon load with the self-mixins in place |
+| Baseline at the spot, options off | 130-133 FPS, 1% low 75-87, CPU world 5.5 ms, GPU 6.7 ms (GPU-bound). "Timing config" line labels the setup correctly |
+| Batch 1 options at the spot (off/on/off/on, 30 s entries) | Performance-neutral: FPS, world CPU/GPU and `gbuffers_opaque` unchanged; 1% low differences were noise (second on stretch 76-83). With options on `dh_lods` CPU 0.52 -> 0.60 and translucent 0.72 -> 0.80 ms in both on stretches while their parent pass and the totals stayed the same: open observation (work redistribution, timer boundaries, or variation). Screenshots with options on and off match the reference |
+| Shaders off -> on -> off -> on inside the world (about 15 s apart) | No crash (this sequence crashed the standalone mod); contraptions match the reference. But the warning "a block model was built without the shader vertex format but is used with shaders on" appeared once after the first off -> on: Flywheel calls `begin()` before `prepare()`, so the flag set in `prepare()` lagged one model. The safety net read that model as 32-byte data instead of crashing. Fixed in `c5b047d` (decide at `begin()` time), not yet tested |
+| Still to do | Retest the toggles with `c5b047d` (expect no warning), Photon -> Bliss inside the world, start OFF -> ON (Run A), FPS comparison with the standalone mod at the same spot (Run C) |
