@@ -43,8 +43,11 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   Photon near moving and stationary Create contraptions (standalone gave 67-81 -> 90-110 FPS), shadows, clean log; batch 1
   options on and off there, and **switch shaders on and off inside a world** (crash fix `f59118d`: stale force-BLOCK flag on
   Flywheel's reused BufferBuilders; plus safety net choosing the reader from BlockModel's real VertexFormat (65c035b) and program-cache leak fix; reload order was already
-  right, see `BACKPORT_CANDIDATES.md`). Expect no "Flywheel compat: a block model was built ..." warning; if it shows, the
-  safety net caught a mismatch.
+  right, see `BACKPORT_CANDIDATES.md`). Pass criteria (user, 2026-12-04): no crash AND contraptions look the same after
+  toggling as after a fresh start with shaders on (same spot, time, pack): lighting, shadows, geometry, normal maps/material
+  effects. Screenshot both. No "Flywheel compat: a block model was built ..." warning: it means the safety net caught a
+  path the fix missed, and that model then lacks the extra shader attributes (zeros), i.e. it may look wrong until rebuilt.
+  Both the thread-local format handoff and the full rebuild on toggle are only checked by code reading until this passes.
 - Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
   with NoAI (undo: `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
