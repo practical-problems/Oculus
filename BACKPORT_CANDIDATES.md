@@ -99,7 +99,7 @@ Agreed plan (user, 2026-11-23):
    `flywheel` is loaded and the standalone mod `irisflw` is not (conflict guard; log which one is active).
 2. Flywheel 0.6 (Create 0.5.1's) as compile-only, fetched by CI like DH; never committed.
 3. Parity test against the standalone mod: Photon near Create (standalone gave 67-81 -> 90-110 FPS), shadows, clean log.
-4. Fix the shader-toggle crash in our copy: buffers remember the vertex format they were built in (or Flywheel models are rebuilt
+4. (Done `f59118d`, see status below.) Fix the shader-toggle crash in our copy: buffers remember the vertex format they were built in (or Flywheel models are rebuilt
    when shaders switch) instead of choosing the 52-byte reader/writer live from `isShaderPackInUse()`.
 5. Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
 
@@ -108,7 +108,16 @@ Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, version 1.1.1-dev), u
 `IrisFlwCompatMixinPlugin` (Flywheel present, `irisflw` absent, `-Dspectacles.flywheel=false` not set; logs which case applies).
 Its 8 mixins into Oculus classes stay self-mixins rather than plain code, so our classes keep their shape and the standalone
 mod keeps working against them. Flywheel comes from maven.tterrag.com as `modCompileOnly` (`flywheel-forge-1.19.2:0.6.10-20`),
-not a CI download; 0.6.11 differs only in buffer/fence code we don't touch. Next: step 3 (parity test), then step 4.
+not a CI download; 0.6.11 differs only in buffer/fence code we don't touch.
+Step 4 done in code (`f59118d`, user chose to fix before the parity test; untested in game). The crash was not a reload-order
+problem: our reload already runs in order on the render thread (old pipeline destroyed with its Flywheel programs, new
+pipeline assigned, then `allChanged()` because shader on/off flips the extended vertex format, which fires Flywheel's
+`ReloadRenderersEvent`: program caches, instance worlds, Create's contraptions; programs recompile on the next frame). Root
+cause: `MixinShadeSeparatingVertexConsumer` set the force-BLOCK-format flag while shaders were off and never cleared it, so
+Flywheel's reused BufferBuilders kept producing 32-byte data after shaders were switched on, read by the 52-byte reader. Now set
+from the current state every time; plus a safety net (reader chosen from the data size, BlockModel accepts TERRAIN data with
+shaders off, one warning on a mismatch) and a fix for the program cache keeping destroyed pipelines. Next: step 3 (parity test,
+including switching shaders on and off inside a world).
 
 Notes (user ideas + source check, 2026-11-23):
 - Take only the `irisflw` classes. On their 1.19.2 branch `1.0.3` bundled Flywheel via Loom `include(...)`; commit `28ec825`
