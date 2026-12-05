@@ -52,10 +52,11 @@ back without a restart. With shaders off, LODs render as normal.
 These come from other mods or shader packs; they are listed so they are not reported as Spectacles bugs.
 
 - **Oculus Flywheel Compat**
-  - **Turning shaders on inside a world crashes the game** (a native access violation). The mod switches its unsafe vertex reader
-    and writer to a 52-byte vertex format as soon as shaders are on, but Create models already built with shaders off are still in
-    the 32-byte format, so the reader runs past the end of that data. Workaround: choose your shader setting before joining a
-    world, or switch at the title screen.
+  - **Turning shaders on inside a world crashes the game** (a native access violation) once Create models have been built with
+    shaders off. While shaders are off, the mod marks Flywheel's reused model buffers to use the plain 32-byte vertex format and
+    never clears that mark. After shaders are switched on, those buffers keep producing 32-byte data, which the mod then reads
+    with its 52-byte shader-format reader, running past the end of the data. Workaround: choose your shader setting before
+    joining a world, or switch at the title screen. Fixed in Spectacles' dev builds, which have the mod built in (being tested).
 - **Distant Horizons**
   - **Faintly glowing modded blocks glow as LODs with shaders** (e.g. all 26 Serene Shrubbery plants, which give off light level 1,
     and AE2's certus quartz buds and clusters). DH classifies any block that gives off light as illuminated. Workaround: add them to
