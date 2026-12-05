@@ -351,7 +351,14 @@ public final class PassTiming {
 		}
 		double[] frames = logFrames.summarizeAndReset();
 		if (frames != null) {
-			line.append(String.format(" | fps=%.1f low1%%=%.1f frame_ms=%.2f", frames[0], frames[1], frames[2]));
+			String frameStats = String.format("fps=%.1f low1%%=%.1f frame_ms=%.2f", frames[0], frames[1], frames[2]);
+			if (any) {
+				line.append(" | ").append(frameStats);
+			} else {
+				// No pass was timed (shaders off): only the whole-frame numbers.
+				line.setLength(0);
+				line.append("Frame timing, last ").append(seconds).append(" s: ").append(frameStats);
+			}
 			any = true;
 		}
 		if (any) {
