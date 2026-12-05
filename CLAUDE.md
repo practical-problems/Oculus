@@ -55,6 +55,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   built-in/standalone/off/not installed, options on) at its start and on every change, so separate launches stay
   attributable. `-Dspectacles.flywheel=false` is a diagnostic kill switch only (to isolate a suspected integration
   problem), never a performance setting or A/B arm.
+  2026-12-04 Run B (Photon, hose pulley + mechanical crafter): no crash over off->on->off->on, visuals matched the reference,
+  but the warning appeared once after the first off->on: Flywheel's ModelUtil calls begin() before prepare(), so the flag
+  set in prepare() lagged one model. Fixed in `c5b047d` (decide at begin() time); retest the toggles, expect no warning.
   If the warning shows: find and fix the path first. Self-repair (`Backend.reloadWorldRenderers()` on a mismatch) is not
   implemented on purpose (frame spike, repeated reloads, hides the real bug); if ever needed: one deferred reload per
   pipeline transition, guarded against repeat requests (user, 2026-12-04).
