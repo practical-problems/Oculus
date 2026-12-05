@@ -1,7 +1,7 @@
 # Backport candidates (non-DH)
 
 Changes from other Oculus forks that could be ported to this tree. Only changes that work with stock
-Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are next; 20 (with 21 folded in) was dropped 2026-11-24.
+Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are batch 2, next once the built-in Oculus Flywheel Compat (dev, `compat/flywheel`) has passed its in-game test; 20 (with 21 folded in) was dropped 2026-11-24.
 
 Source so far: [Emberlens](https://github.com/shuttheirprayer/Emberlens) (1.20.1 fork of Oculus 1.8.x,
 LGPL-3.0 like this repo; port with credit). Read 2026-11-23 at `44ebaaff9`. Each entry was checked
@@ -58,9 +58,9 @@ the sign), and all callers, including other mods' writers, only see the packed r
 
 | # | Change | Emberlens commit | Our file(s) | Notes | Status |
 |---|---|---|---|---|---|
-| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | todo |
-| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | todo |
-| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | todo |
+| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | todo (batch 2; starts after the Flywheel Compat test) |
+| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | todo (batch 2; starts after the Flywheel Compat test) |
+| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | todo (batch 2; starts after the Flywheel Compat test) |
 | 19 | Chunk meshing hooks: `@ModifyExpressionValue`/`@Local` instead of `@Inject` + `LocalCapture` (no callback object per block) | `c386e5ea5` | `iris/compat/sodium/mixin/block_id/MixinChunkRenderRebuildTask.java` | Needs MixinExtras, which this tree does not bundle (would need jar-in-jar). Our 1.19.2 Embeddium meshing code also differs | todo |
 
 > Requirements for 16-18 (user, 2026-11-23): Oculus Flywheel Compat writes and reads its own unsafe 52-byte vertex format (`ExtendedBlockWriterUnsafe`, `IrisBlockVertexListUnsafe`) while shaders are on. `ExtendedVertexLayout` (16) and the 56-byte fast entity vertex path (17) must only engage when the BufferBuilder's current `VertexFormat` is exactly the Iris format they were built for (identity check, plus stride and element layout), fall back to the stock path for anything else, and never touch buffers or formats Flywheel owns. Test them together with Flywheel Compat near Create contraptions (moving and static, shaders on), with the options on and off, and watch for vertex corruption or an EXCEPTION_ACCESS_VIOLATION like the known shader-toggle crash.
@@ -86,22 +86,23 @@ left to save). The full design, cost model and review notes are kept in [`doc/LO
 |---|---|
 | Vertex format via Emberbium's `getAttributeBindings()` hook (`685246315`) | Needs Emberbium; no speed gain (runs only at region creation) |
 | Depth prepass + auto-tuner (`c6528b012`) | The prepass alpha threshold is a guess (pack threshold scraped by regex + 0.05) and the main pass then writes no depth, so pixels between the two thresholds lose depth; packs that discard for other reasons (dithering) would leave depth with no colour. Its band skip hooks Emberbium |
-| Flywheel/Create instancing (`685f2de7a`, `50e018b22`) | Flywheel 1.0 (Create 6) only exists on 1.20.1. On 1.19.2 the Oculus Flywheel Compat mod covers this |
+| Flywheel/Create instancing (`685f2de7a`, `50e018b22`) | Flywheel 1.0 (Create 6) only exists on 1.20.1. On 1.19.2 Oculus Flywheel Compat covers this (built into dev as `compat/flywheel`) |
 | `MixinBufferBuilder_SegmentRendering` `@Redirect` on `ensureVertexCapacity` (part of `70d2cc4a9`) | Unclear gain; a redirect conflicts more easily with other mods |
 
-## Planned: integrate Oculus Flywheel Compat (before batch 2's vertex work)
+## Oculus Flywheel Compat integration (before batch 2's vertex work): in progress on dev
 
 Source: [leon-o/iris-flw-compat](https://github.com/leon-o/iris-flw-compat) branch `1.19.2` (MIT, "Copyright (c) 2022 Red Face";
 keep the notice and credit it). About 47 Java files / 2,700 lines; built against Oculus 1.6.9, i.e. our base, so its mixins into
-Oculus classes (`IrisRenderingPipeline`, `ProgramSet`, `ShadowRenderer`, `ProgramSamplers`, ...) become plain code in our classes.
-Agreed plan (user, 2026-11-23):
-1. Port as-is into an optional `compat/flywheel` module, loaded like the DH compat: a mixin plugin applies its mixins only when
+Oculus classes (`IrisRenderingPipeline`, `ProgramSet`, `ShadowRenderer`, `ProgramSamplers`, ...) were first meant to become plain
+code in our classes; they stayed self-mixins instead (see the status below), so our methods keep their shape.
+Agreed plan (user, 2026-11-23), with progress:
+1. (Done `f8e6694`.) Port as-is into an optional `compat/flywheel` module, loaded like the DH compat: a mixin plugin applies its mixins only when
    `flywheel` is loaded and the standalone mod `irisflw` is not (conflict guard; log which one is active).
-2. Flywheel 0.6 (Create 0.5.1's) as compile-only, fetched by CI like DH; never committed.
-3. Parity test against the standalone mod: Photon near Create (standalone gave 67-81 -> 90-110 FPS), shadows, clean log.
+2. (Done `f8e6694`, from Create's Maven instead of a CI download.) Flywheel 0.6 (Create 0.5.1's) as compile-only, fetched by CI like DH; never committed.
+3. (Pending: the user's in-game test, plan in the dev CLAUDE.md.) Parity test against the standalone mod: Photon near Create (standalone gave 67-81 -> 90-110 FPS), shadows, clean log.
 4. (Done `f59118d`, see status below.) Fix the shader-toggle crash in our copy: buffers remember the vertex format they were built in (or Flywheel models are rebuilt
    when shaders switch) instead of choosing the 52-byte reader/writer live from `isShaderPackInUse()`.
-5. Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
+5. (Next after 3.) Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
 
 Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, version 1.1.1-dev), untested in game. Package
 `net.coderbot.iris.compat.flywheel` (45 files, upstream class names kept), config `mixins.oculus.compat.flywheel.json` with
@@ -116,14 +117,21 @@ pipeline assigned, then `allChanged()` because shader on/off flips the extended 
 cause: `MixinShadeSeparatingVertexConsumer` set the force-BLOCK-format flag while shaders were off and never cleared it, so
 Flywheel's reused BufferBuilders kept producing 32-byte data after shaders were switched on, read by the 52-byte reader. Now set
 from the current state every time; plus a safety net (`65c035b`: the reader is chosen from the VertexFormat BlockModel was given, BlockModel accepts TERRAIN data with
-shaders off, one warning on a mismatch) and a fix for the program cache keeping destroyed pipelines. Next: step 3 (parity test,
-including switching shaders on and off inside a world).
+shaders off, one warning on a mismatch) and a fix for the program cache keeping destroyed pipelines. The timing log writes a
+"Timing config:" line (version, shader pack, Flywheel compat built-in/standalone/off/not installed, options on) so results from
+separate launches stay attributable (`c113a25`).
+Next: step 3. Pass = no crash AND contraptions look the same after toggling as after a fresh start (lighting, shadows, geometry,
+normal maps/material effects) AND no "a block model was built ..." warning. Toggle runs, each from a fresh launch: start OFF -> ON
+(the original crash; most important), start ON -> OFF -> ON, ON -> OFF -> ON repeatedly, ON then Photon -> Bliss. Comparison with the
+standalone mod uses separate launches; `-Dspectacles.flywheel=false` is a diagnostic kill switch only, not an A/B arm. A self-repair
+reload on a format mismatch is deliberately not implemented (frame spike, repeated reloads, hides the cause); if ever needed, one
+deferred reload per pipeline transition with a repeat guard.
 
 Notes (user ideas + source check, 2026-11-23):
 - Take only the `irisflw` classes. On their 1.19.2 branch `1.0.3` bundled Flywheel via Loom `include(...)`; commit `28ec825`
   ("Will not include the flywheel in jar", the `1.0.3b` bump) removed it, so the source is compile-only against
   `flywheel-forge 0.6.10-20` (the version CI should fetch). Their main-branch changelog about bundling is `1.1.3` for newer MC.
-- Fix the toggle crash with a rebuild, not dual 32/52-byte readers: after the new pipeline is active (creation and destruction),
+- (Superseded 2026-12-04: the reload already happens in order, see the status; the crash had a different cause.) Fix the toggle crash with a rebuild, not dual 32/52-byte readers: after the new pipeline is active (creation and destruction),
   trigger Flywheel's backend/instance reload and clear their compiled-program cache (their own TODO in
   `MixinProgramCompiler.invalidate`: "remove cache when shader pack reloaded"). Today Oculus only calls `levelRenderer.allChanged()`
   in `PipelineManager` when the block ID map changed, so a toggle does not reliably reach Flywheel. Verify that Create rebuilds its

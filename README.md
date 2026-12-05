@@ -21,7 +21,8 @@ Dev branch only: optional optimizations from Emberlens and a CPU/GPU timing over
 - Put `spectacles-mc1.19.2-<version>.jar` in your `mods` folder and remove any other Oculus jar: keep exactly one.
 - Not compatible with OptiFine (like Oculus).
 - Optional, for Create: [Oculus Flywheel Compat](https://www.curseforge.com/minecraft/mc-mods/iris-flywheel-compat)
-  (`1.0.3b` tested). Choose your shader setting before joining a world (see Known quirks).
+  (`1.0.3b` tested). Choose your shader setting before joining a world (see Known quirks). The dev branch has it built in
+  (being tested): there you don't need the separate mod, and if it is installed Spectacles leaves the work to it.
 
 ## Shader pack support
 
@@ -58,7 +59,8 @@ These come from other mods or shader packs; they are listed so they are not repo
   - **Turning shaders on inside a world crashes the game** (a native access violation). The mod switches its unsafe vertex reader
     and writer to a 52-byte vertex format as soon as shaders are on, but Create models already built with shaders off are still in
     the 32-byte format, so the reader runs past the end of that data. Workaround: choose your shader setting before joining a
-    world, or switch at the title screen.
+    world, or switch at the title screen. The cause turned out to be a flag the mod never clears: Flywheel's reused buffers keep
+    building 32-byte data after shaders are switched on. Fixed in the dev branch's built-in copy (being tested).
 - **Distant Horizons**
   - **Faintly glowing modded blocks glow as LODs with shaders** (e.g. all 26 Serene Shrubbery plants, which give off light level 1,
     and AE2's certus quartz buds and clusters). DH classifies any block that gives off light as illuminated. Workaround: add them to
@@ -161,13 +163,22 @@ overdraw prevention) cut the same zone out of the beam; Minecraft's own beam cov
 
 **Oculus Flywheel Compat** raised FPS with Photon by about a third around Create contraptions in testing.
 
+**Built-in Oculus Flywheel Compat (dev branch, being tested).** The dev branch includes leon-o's Oculus Flywheel Compat under
+`compat/flywheel`, so Create's Flywheel instancing keeps working under shader packs without the separate mod. It is on whenever
+Flywheel is installed and the separate mod is not (the log says which one is used). Changes from the separate mod: the
+shader-toggle crash is fixed (block models are read in the format they were built in, and Flywheel's buffers no longer keep a stale
+32-byte flag), and old pipelines no longer stay in its program cache. `-Dspectacles.flywheel=false` turns the built-in copy off for
+troubleshooting only.
+
 **Experimental page (dev branch; first batch tested in game 2026-12-04).** The shader pack screen's "Experimental..." button opens global options
 (saved in `config/oculus-experimental.properties`, not per pack) for small CPU optimizations ported from the
 [Emberlens](https://github.com/shuttheirprayer/Emberlens) fork. Everything is off by default, and with everything off Spectacles
 runs the same code as before. Each option's tooltip gives what it does, the expected benefit, a risk level and when it applies.
 "Enable safe optimizations" turns on the low-risk ones; "Reset to defaults" turns everything off again. The same page has a
 **timing overlay** and **timing log**: CPU and GPU milliseconds per render pass (shadow, DH LODs, gbuffers, deferred, composite,
-final), for comparing options. No Emberbium needed. See [BACKPORT_CANDIDATES.md](BACKPORT_CANDIDATES.md).
+final), plus whole-frame FPS and 1% low; the log also notes the setup it measured (version, shader pack, Flywheel compat,
+options on). No Emberbium needed. Next batch (planned): faster vertex writing for entities, after the built-in Flywheel Compat
+has been tested, since both touch the same vertex code. See [BACKPORT_CANDIDATES.md](BACKPORT_CANDIDATES.md).
 
 </details>
 

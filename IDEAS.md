@@ -77,7 +77,7 @@ Constraints:
 - Without ThreatenGL (or on drivers that only give 3.2 core) everything must fall back to today's path. macOS stops at GL 4.1.
 - Only NVIDIA on Windows is available for testing; AMD and Intel drivers behave differently with persistent mapping and
   parallel compile.
-- Must not break DH, Embeddium or Oculus Flywheel Compat (or our integrated copy of it, once ported).
+- Must not break DH, Embeddium or Oculus Flywheel Compat (or our built-in copy in `compat/flywheel`, dev).
 
 ## Other ideas from the 2026-11-23 brainstorm
 
