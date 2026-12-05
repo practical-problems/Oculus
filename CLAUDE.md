@@ -48,6 +48,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   effects. Screenshot both. No "Flywheel compat: a block model was built ..." warning: it means the safety net caught a
   path the fix missed, and that model then lacks the extra shader attributes (zeros), i.e. it may look wrong until rebuilt.
   Both the thread-local format handoff and the full rebuild on toggle are only checked by code reading until this passes.
+  If the warning shows: find and fix the path first. Self-repair (`Backend.reloadWorldRenderers()` on a mismatch) is not
+  implemented on purpose (frame spike, repeated reloads, hides the real bug); if ever needed: one deferred reload per
+  pipeline transition, guarded against repeat requests (user, 2026-12-04).
 - Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
   with NoAI (undo: `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
