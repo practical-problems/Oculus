@@ -65,6 +65,17 @@ the sign), and all callers, including other mods' writers, only see the packed r
 
 > Requirements for 16-18 (user, 2026-11-23): Oculus Flywheel Compat writes and reads its own unsafe 52-byte vertex format (`ExtendedBlockWriterUnsafe`, `IrisBlockVertexListUnsafe`) while shaders are on. `ExtendedVertexLayout` (16) and the 56-byte fast entity vertex path (17) must only engage when the BufferBuilder's current `VertexFormat` is exactly the Iris format they were built for (identity check, plus stride and element layout), fall back to the stock path for anything else, and never touch buffers or formats Flywheel owns. Test them together with Flywheel Compat near Create contraptions (moving and static, shaders on), with the options on and off, and watch for vertex corruption or an EXCEPTION_ACCESS_VIOLATION like the known shader-toggle crash.
 
+> Equivalence self-check for 16-18 (user, 2026-12-04): a dev-only check that runs the old and the new path on the same inputs and
+> compares not only the final vertex bytes but also: (1) the complete bytes of each vertex and each completed quad; (2) buffer
+> position and stride advancement (`nextElementByte`, capacity growth); (3) vertex counts and element-state transitions
+> (`elementIndex`/current element, the Iris vertex/polygon counter, `extending`, `injectNormalAndUV1`); (4) the computed mid-UV,
+> tangent and normal per quad. Both paths run on **isolated buffers** (record the inputs of each vertex and quad, including the
+> captured entity/block-entity/item IDs and the terrain block/render type/local position, and replay them into separate scratch
+> builders) so neither path's state leaks into the other or into the real buffer. Item 18 specifically: raw reads can give
+> correct-looking output while reading outside the quad, so in self-check mode every raw read asserts its address lies inside
+> the current quad (`[quadStart, quadStart + vertices * stride)`) and inside the buffer's capacity. Off by default, dev only;
+> it logs the first mismatch with the format, vertex index, field and both values, then disables itself.
+
 ## Optional features
 
 | # | Change | Emberlens commit | Notes | Status |
