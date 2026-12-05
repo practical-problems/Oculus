@@ -34,13 +34,16 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   the user pushes the tag, CI drafts the release with the jar, the user pastes the notes and publishes (the sandbox cannot push tags
   or edit releases).
 - Dev: Experimental page (13 Emberlens toggles, CPU/GPU pass timing with FPS/1% low, `RenderTargets` depth fix). Batch 1 is
-  **half tested in game** (2026-11-29): baseline matches 1.0.0; timing, rain, day cycle and F5 pass; no measurable gain on a light
-  scene. Still to do: village/Create visuals and a clean alternating off/on comparison, shaders off, Flywheel Compat with options.
-  FPS logging (`6992412`) needs a rebuild before it can be used.
+  **tested and done** (2026-12-04, results in `TEST_RESULTS.md`): no visual or stability issue; about 0.25-0.35 ms CPU (3-4%) saved
+  in a village with Photon, nothing measurable on GPU-bound scenes or with shaders off. Flywheel Compat with the options was not
+  tested: it moves to our own `compat/flywheel` integration. Small pending cosmetic: with shaders off the timing log line prints an
+  empty pass list before `fps=`; print `Frame timing, last N s: fps=...` instead (do it with the next code change).
+- Test world state (user's choice): weather and daylight cycle gamerules stay off; village mobs may still carry the `abtest` tag
+  with NoAI (undo: `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` (Direct Light menu) fixes the shallow-cave leak (DH shadowmap off, RD4, 17:00); now in
   the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
-- Next: (1) finish testing batch 1 (checklist in the 2026-11-29 RESULT file); (2) integrate Oculus Flywheel Compat as
-  `compat/flywheel` and fix its shader-toggle crash; (3) batch 2: vertex writing (16-18). Plans and requirements:
+- Next: (1) integrate Oculus Flywheel Compat as `compat/flywheel` and fix its shader-toggle crash (test the batch 1 options with
+  it there); (2) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
 
