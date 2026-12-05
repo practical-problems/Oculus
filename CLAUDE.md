@@ -48,9 +48,11 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   the pass timer, off for final measurements.
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
   boundaries or variation); bisect options by group if it ever matters.
-- DH 3.4.0: checked from its jar; one break (`MixinDHRenderPassState` handler type). Temporary branch **`dh-3.4.0`** (version
-  `1.1.1-dh340b`) builds against 3.4.0; its CLAUDE.md has the test plan (incl. shaders OFF -> ON -> OFF -> ON for DH's two LOD
-  vertex formats). Dev stays on 3.3.3. Before one-jar-for-both: check the 3.3.3 jar (inheritance of `RenderParams`, targets).
+- DH 3.4.0: checked from its jar; one break (`MixinDHRenderPassState` handler type). Temporary branch **`dh-3.4.0`**, rebuilt
+  on **stable** 2026-12-05 (`962d8f2`, force-pushed; version `1.0.1-dh340b`; no experimental or Flywheel code) so it can later
+  merge into stable and flow stable -> dev; its CLAUDE.md has the test plan (incl. shaders OFF -> ON -> OFF -> ON for DH's two
+  LOD vertex formats). Dev stays on 3.3.3. Before merging into stable: one jar for both (check the 3.3.3 jar: inheritance of
+  `RenderParams`, targets) or a 3.4.0-only release.
 - Test world (user's choice): weather and daylight cycle gamerules off; village mobs may carry `abtest` + NoAI (undo:
   `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
