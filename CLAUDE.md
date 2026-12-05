@@ -48,6 +48,8 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
 - Next: (1) parity-test the built-in Flywheel Compat, then fix its shader-toggle crash; (2) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
+- Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix, the only stable-worthy fix on dev so far; user 2026-12-04:
+  not worth a bump alone).
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
 
 ## Build and CI
