@@ -100,7 +100,7 @@ Not tested in game, by decision (2026-11-23): the End (same code path as the Net
 when DH is in the mod list), shaders-off chests for the null check (shaders off is the default path), minimize/restore, and
 multiplayer (client-side only; a server would only matter to DH). All reviewed in code; see CLAUDE.md "Lifecycle edge cases".
 
-## 2026-11-29: dev build, batch 1 (Experimental page) in progress
+## 2026-11-29 and 2026-12-04: dev build, batch 1 (Experimental page), done
 
 Build `1.1.0-dev-20261129-2043` (dev, includes the method-shape fix `d9d1ee6`), the full pack, Bliss v2.1.2 with the DH
 shadowmap on, shadow map 4096 and shadow distance 128 chunks, render distance 4, DH 128 chunks (as in the setup above unless noted).
@@ -117,6 +117,14 @@ Timing numbers come from the timing log (10/30/60 s averages); entries that cove
 | Day cycle with options on (sunset, night, morning) | Pass: sky, water waves and clouds move normally |
 | F5 / turning with options on | Pass: shadows stay attached; slow full circle 127-130 FPS on and off; fast flicking within noise (133-138 with brief dips to 107-112) |
 | Village, first look | Heavier scene: CPU world 6.2-9.3 ms, GPU 8.7-11.3 ms, 71-88 FPS. Off/on comparison not finished (the scene changed between runs) |
+| Village A/B, 2026-12-04 (build with FPS logging `6992412`; Photon, render distance 4; mobs frozen with NoAI, weather and daylight cycle off; same spot and view; alternating 30 s entries) | "Enable safe optimizations" saves about 0.25-0.35 ms CPU per frame (3-4%): world CPU 8.19-8.43 and 7.98-8.08 ms off vs 7.69-7.87 and 7.58-7.80 ms on, about +2-3 FPS. Most of it is in gbuffers_opaque (-0.27 ms). Later entries rose for both settings alike (heat or background load) |
+| Village visuals with options on | Pass |
+| Shaders off, options on and off | Pass: looks the same; 220-230 FPS, no meaningful difference (most options speed up the shader pipeline, which does not run). The log prints an empty pass list before `fps=` with shaders off (cosmetic, to be tidied) |
+| Timing log Off | Pass: lines stop |
+| Oculus Flywheel Compat with options on | Not tested: moved to our own `compat/flywheel` integration (its hooks don't touch batch 1 changes, see `BACKPORT_CANDIDATES.md`) |
+
+Summary: batch 1 is safe (no visual or stability issue with any option on) and gives a small CPU gain in busier scenes
+(a village with mobs); GPU-bound scenes see no difference.
 
 Pack findings during the same session (not Spectacles, not batch 1; same with all options off):
 - Bliss light shafts around a building change as you move at render distance 4: the building is drawn as an LOD near the edge of
@@ -128,3 +136,7 @@ Pack findings during the same session (not Spectacles, not batch 1; same with al
   involved). Photon, Complementary, Euphoria and Sildur's stay dark (they also dim sunlight without sky light). Small specks of
   light a few blocks away that close as you walk up are normal shadow-map detail falloff.
 - DH: a broken beacon keeps its LOD beam until DH updates the chunk (save or unload), like a freshly placed one.
+- 2026-12-04: Bliss's `OLD_LIGHTLEAK_FIX` option (Direct Light menu, off by default) makes the leaking cave dark with the DH
+  shadowmap off at render distance 4 (added to the README). `OLD_CAVE_DETECTION` is unrelated (cave fog and sky only).
+- 2026-12-04, Photon: name tags have a slightly darker background with shaders on than off. Most likely the pack's own
+  text/name-tag shading; not checked with all options off.
