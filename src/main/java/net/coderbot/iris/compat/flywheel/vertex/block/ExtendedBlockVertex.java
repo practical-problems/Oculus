@@ -13,6 +13,8 @@ import net.coderbot.iris.compat.flywheel.vertex.ExtendedLayoutItems;
 import net.coderbot.iris.compat.flywheel.vertex.IrisBlockVertexListUnsafe;
 import net.coderbot.iris.vertices.IrisVertexFormats;
 
+import com.mojang.blaze3d.vertex.VertexFormat;
+
 import java.nio.ByteBuffer;
 
 /**
@@ -81,7 +83,7 @@ public class ExtendedBlockVertex extends BlockVertex {
     @Override
     public @NotNull BlockVertexListUnsafe createReader(@NotNull ByteBuffer buffer, int vertexCount) {
         // Spectacles: reader chosen from the data, not the live shader state (see holdsIrisData).
-        if (holdsIrisData(buffer, vertexCount)) {
+        if (holdsIrisData()) {
             // This is used to read the extended vertex format used by Iris.
             return new IrisBlockVertexListUnsafe(buffer, vertexCount);
         }
@@ -90,7 +92,7 @@ public class ExtendedBlockVertex extends BlockVertex {
 
     public BlockVertexListUnsafe.@NotNull Shaded createReader(ByteBuffer buffer, int vertexCount, int unshadedStartVertex) {
         // Spectacles: reader chosen from the data, not the live shader state (see holdsIrisData).
-        if (holdsIrisData(buffer, vertexCount)) {
+        if (holdsIrisData()) {
             // This is used to read the extended vertex format used by Iris.
             return new IrisBlockVertexListUnsafe.Shaded(buffer, vertexCount, unshadedStartVertex);
         }
@@ -98,17 +100,26 @@ public class ExtendedBlockVertex extends BlockVertex {
     }
 
     // Spectacles safety net for the shader-toggle crash: model data built in one format and read in the other made the
-    // 52-byte Iris reader run past the end of 32-byte data. Block model buffers are exactly vertexCount * stride bytes
-    // (BufferBuilder slices, copied by Flywheel), so the size tells which format the data really has. A mismatch with
-    // the live state then draws that model without the extra Iris data (or ignores it) instead of crashing.
+    // 52-byte Iris reader run past the end of 32-byte data. BlockModel's constructor checks drawState.format(), the real
+    // VertexFormat of its data, right before it creates the reader; MixinBlockModel records that format here and the
+    // reader is chosen from it (TERRAIN = Iris data, BLOCK = plain). Readers created anywhere else keep the live state.
+    // A mismatch with the live state then draws that model without the extra Iris data (or ignores it) instead of crashing.
+    private static final ThreadLocal<VertexFormat> MODEL_FORMAT = new ThreadLocal<>();
     private static boolean warnedMismatch;
 
-    private static boolean holdsIrisData(ByteBuffer buffer, int vertexCount) {
+    /** Called by MixinBlockModel with the format the model's data was built in (BLOCK or TERRAIN only). */
+    public static void setModelFormat(VertexFormat format) {
+        MODEL_FORMAT.set(format);
+    }
+
+    private static boolean holdsIrisData() {
         boolean live = IrisFlw.isUsingExtendedVertexFormat();
-        if (vertexCount <= 0) {
+        VertexFormat built = MODEL_FORMAT.get();
+        if (built == null) {
             return live;
         }
-        boolean iris = buffer.remaining() >= (long) vertexCount * IrisVertexFormats.TERRAIN.getVertexSize();
+        MODEL_FORMAT.remove();
+        boolean iris = built == IrisVertexFormats.TERRAIN;
         if (iris != live && !warnedMismatch) {
             warnedMismatch = true;
             IrisFlw.LOGGER.warn("Flywheel compat: a block model was built " + (iris ? "with" : "without")
