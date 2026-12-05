@@ -64,6 +64,16 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   the README's Bliss cave tip. (`OLD_CAVE_DETECTION` is unrelated: cave fog/sky only.)
 - Next: (1) test the built-in Flywheel Compat and its toggle-crash fix; (2) batch 2: vertex writing (16-18). Plans and requirements:
   `BACKPORT_CANDIDATES.md`. Item 20 (LOD shadow cache) was dropped 2026-11-24; its design is in `doc/LOD_Shadow_Cache_Idea.md`.
+- DH 3.4.0 (released 2026-12-03; jar checked 2026-12-04, not tested in game): every DH class, mixin target method, `glClear`
+  call site, override interface, event, config path, `DhApiRenderParam` field, block material ID (16, unchanged) and the
+  generic-object layout match what we use; DH still requires Oculus `[1.8.0,)`. One break: `MixinDHRenderPassState`'s handler
+  takes 3.3.3's `core.render.RenderParams`; in 3.4.0 `runRenderPassSetup` takes `DhApiRenderParam` (`RenderParams` is gone,
+  `core.render.RenderParam extends DhApiRenderParam`), so the mixin is expected to fail at startup. Before fixing: check in the
+  3.3.3 jar whether `RenderParams` extends `DhApiRenderParam` (then the handler can take the API type in both; no @Coerce or
+  reflection needed) and that the target method and injection point resolve in both jars (user, 2026-12-04). Also new: DH
+  picks the LOD vertex format from `isShaderPackInUse()` (16-byte with shaders, what our `dh_terrain` path reads; 24-byte
+  block-model format without), so a shader toggle switches formats. Unconfirmed failure mode, test before fixing anything:
+  shaders OFF -> load LODs -> ON -> OFF -> ON, watch for stretched geometry, missing terrain, corrupted textures, errors.
 - Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix, the only stable-worthy fix on dev so far; user 2026-12-04:
   not worth a bump alone).
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
