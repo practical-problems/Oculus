@@ -43,6 +43,20 @@ jobs:
           curl -fsSL --retry 3 -o "libs/$DH_JAR" "$DH_URL"
           echo "$DH_SHA512  libs/$DH_JAR" | sha512sum -c -
 
+      - name: Download Create 1.19.2 0.5.1.i (compile-only, for the Flywheel it bundles)
+        env:
+          # Flywheel 0.6.9+ for 1.19.2 only ships inside Create; build.gradle extracts it from this jar.
+          CREATE_VERSION_ID: tJVykywJ
+        run: |
+          mkdir -p libs
+          meta=$(curl -fsSL --retry 3 "https://api.modrinth.com/v2/version/$CREATE_VERSION_ID")
+          name=$(echo "$meta" | jq -r '.files[] | select(.primary) | .filename')
+          url=$(echo "$meta" | jq -r '.files[] | select(.primary) | .url')
+          sha=$(echo "$meta" | jq -r '.files[] | select(.primary) | .hashes.sha512')
+          case "$name" in create-1.19.2-*.jar) ;; *) echo "Unexpected file: $name"; exit 1 ;; esac
+          curl -fsSL --retry 3 -o "libs/$name" "$url"
+          echo "$sha  libs/$name" | sha512sum -c -
+
       - name: Build
         run: |
           chmod +x gradlew

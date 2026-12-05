@@ -40,14 +40,28 @@ repositories {
             includeGroup "maven.modrinth"
         }
     }
-	maven {
-		// Flywheel 0.6.9+ for 1.19.2 is only published here (Create bundles it); compile-only, never shipped.
-		name = "tterrag"
-		url = "https://maven.tterrag.com/"
-		content {
-			includeGroup "com.jozufozu.flywheel"
-		}
+}
+
+// Flywheel 0.6.9+ for 1.19.2 is not published on any Maven we can use: Create bundles it as a Forge jar-in-jar. Put a
+// create-1.19.2-0.5.1.*.jar in ./libs (git-ignored, like the DH jar); the nested Flywheel jar is extracted from it once into
+// libs/flywheel-forge-1.19.2.jar. CI downloads Create from Modrinth for this.
+def flywheelJar = file("libs/flywheel-forge-1.19.2.jar")
+if (!flywheelJar.exists()) {
+	def createJar = fileTree("libs") { include "create-1.19.2-*.jar" }.files.sort { it.name }.reverse().find()
+	if (createJar == null) {
+		throw new GradleException("Flywheel is needed to compile compat/flywheel: put a create-1.19.2-0.5.1.*.jar (Create bundles " +
+			"Flywheel) or a Flywheel jar named flywheel-forge-1.19.2.jar into the libs folder.")
 	}
+	def nested = zipTree(createJar).matching { include "META-INF/jarjar/flywheel*.jar" }.files
+	if (nested.isEmpty()) {
+		throw new GradleException("No Flywheel jar found in ${createJar.name} (META-INF/jarjar/flywheel*.jar).")
+	}
+	copy {
+		from nested.first()
+		into "libs"
+		rename { String ignored -> flywheelJar.name }
+	}
+	logger.lifecycle("Extracted ${nested.first().name} from ${createJar.name} to libs/${flywheelJar.name}")
 }
 
 dependencies {
@@ -59,8 +73,8 @@ dependencies {
 	// DH 3.3.3 for 1.19.2: drop DistantHorizons-3.3.3-1.19.2-fabric-forge.jar into ./libs (git-ignored).
 	// compileOnly (not modCompileOnly): we only need DH's own interfaces, and the jar is a merged fabric+forge build.
 	compileOnly files("libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar")
-	// Flywheel 0.6.10 (Create 0.5.1's) for the built-in Oculus Flywheel Compat (compat/flywheel); compile-only.
-	modCompileOnly("com.jozufozu.flywheel:flywheel-forge-1.19.2:0.6.10-20") { transitive = false }
+	// Flywheel for the built-in Oculus Flywheel Compat (compat/flywheel); compile-only, never shipped. See flywheelJar above.
+	modCompileOnly files(flywheelJar)
 	//modCompileOnly "me.jellysquid.mods:Rubidium:0.6.3"
 }
 
