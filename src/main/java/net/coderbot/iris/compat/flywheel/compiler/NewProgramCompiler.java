@@ -107,6 +107,13 @@ public class NewProgramCompiler <TP extends ShaderPatcherBase,P extends WorldPro
         }
     }
 
+    // Spectacles fix (leak): the resolvers hold the program set of every pipeline seen; keep only the current one's.
+    @Override
+    protected void forgetOtherPipelines(WorldRenderingPipeline current) {
+        super.forgetOtherPipelines(current);
+        resolvers.clear();
+    }
+
     @Override
     public void clear() {
         super.clear();

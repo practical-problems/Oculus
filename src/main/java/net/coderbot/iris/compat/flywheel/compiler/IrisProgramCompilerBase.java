@@ -48,6 +48,10 @@ public abstract class IrisProgramCompilerBase<P extends WorldProgram> {
 
         if (IrisFlw.isShaderPackInUse()) {
             WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+            if (pipeline != lastPipeline) {
+                forgetOtherPipelines(pipeline);
+                lastPipeline = pipeline;
+            }
             HashMap<ProgramContext, P> cache;
             if (isShadow) {
                 cache = shadowProgramCache.computeIfAbsent(pipeline, key -> new HashMap<>());
@@ -122,7 +126,19 @@ public abstract class IrisProgramCompilerBase<P extends WorldProgram> {
                 source.getFragmentSource().orElse(null), programSet, properties, blendModeOverride);
     }
 
+    // Spectacles fix (leak): entries for a destroyed pipeline were never removed, so each shader reload kept the old
+    // pipeline object (and its program set) reachable. Their GL programs are already closed with that pipeline
+    // (createShader registers them in its loadedShaders), so dropping the Java references is all that is left to do.
+    // A pipeline that is still alive but not current just compiles its programs again when it is used next.
+    private WorldRenderingPipeline lastPipeline;
+
+    protected void forgetOtherPipelines(WorldRenderingPipeline current) {
+        programCache.keySet().removeIf(key -> key != current);
+        shadowProgramCache.keySet().removeIf(key -> key != current);
+    }
+
     public void clear() {
+        lastPipeline = null;
         programCache.clear();
         shadowProgramCache.clear();
     }

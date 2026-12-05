@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import net.coderbot.iris.compat.flywheel.IrisFlw;
 import net.coderbot.iris.compat.flywheel.vertex.ExtendedLayoutItems;
 import net.coderbot.iris.compat.flywheel.vertex.IrisBlockVertexListUnsafe;
+import net.coderbot.iris.vertices.IrisVertexFormats;
 
 import java.nio.ByteBuffer;
 
@@ -79,7 +80,8 @@ public class ExtendedBlockVertex extends BlockVertex {
 
     @Override
     public @NotNull BlockVertexListUnsafe createReader(@NotNull ByteBuffer buffer, int vertexCount) {
-        if (IrisFlw.isUsingExtendedVertexFormat()) {
+        // Spectacles: reader chosen from the data, not the live shader state (see holdsIrisData).
+        if (holdsIrisData(buffer, vertexCount)) {
             // This is used to read the extended vertex format used by Iris.
             return new IrisBlockVertexListUnsafe(buffer, vertexCount);
         }
@@ -87,11 +89,33 @@ public class ExtendedBlockVertex extends BlockVertex {
     }
 
     public BlockVertexListUnsafe.@NotNull Shaded createReader(ByteBuffer buffer, int vertexCount, int unshadedStartVertex) {
-        if (IrisFlw.isUsingExtendedVertexFormat()) {
+        // Spectacles: reader chosen from the data, not the live shader state (see holdsIrisData).
+        if (holdsIrisData(buffer, vertexCount)) {
             // This is used to read the extended vertex format used by Iris.
             return new IrisBlockVertexListUnsafe.Shaded(buffer, vertexCount, unshadedStartVertex);
         }
         return super.createReader(buffer, vertexCount, unshadedStartVertex);
+    }
+
+    // Spectacles safety net for the shader-toggle crash: model data built in one format and read in the other made the
+    // 52-byte Iris reader run past the end of 32-byte data. Block model buffers are exactly vertexCount * stride bytes
+    // (BufferBuilder slices, copied by Flywheel), so the size tells which format the data really has. A mismatch with
+    // the live state then draws that model without the extra Iris data (or ignores it) instead of crashing.
+    private static boolean warnedMismatch;
+
+    private static boolean holdsIrisData(ByteBuffer buffer, int vertexCount) {
+        boolean live = IrisFlw.isUsingExtendedVertexFormat();
+        if (vertexCount <= 0) {
+            return live;
+        }
+        boolean iris = buffer.remaining() >= (long) vertexCount * IrisVertexFormats.TERRAIN.getVertexSize();
+        if (iris != live && !warnedMismatch) {
+            warnedMismatch = true;
+            IrisFlw.LOGGER.warn("Flywheel compat: a block model was built " + (iris ? "with" : "without")
+                    + " the shader vertex format but is used with shaders " + (live ? "on" : "off")
+                    + "; reading it in the format it was built in (logged once).");
+        }
+        return iris;
     }
 
     @Override

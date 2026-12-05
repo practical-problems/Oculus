@@ -10,14 +10,15 @@ import net.coderbot.iris.vertices.IrisVertexFormats;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import net.coderbot.iris.compat.flywheel.IrisFlw;
 
 @Mixin(value = BlockModel.class)
 public class MixinBlockModel {
     @Redirect(method = "<init>*", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder$DrawState;format()Lcom/mojang/blaze3d/vertex/VertexFormat;"))
     private VertexFormat irisFlw$ReturnIrisFormat(BufferBuilder.DrawState drawState) {
         // If we are using extended vertex format and the drawState format is TERRAIN, we must return the BLOCK format to avoid BlockModel throwing an exception.
-        if (IrisFlw.isUsingExtendedVertexFormat() && drawState.format() == IrisVertexFormats.TERRAIN) {
+        // Spectacles: also with shaders off. Data built with shaders on may reach BlockModel after they were switched off;
+        // ExtendedBlockVertex.createReader reads it in the format it was built in.
+        if (drawState.format() == IrisVertexFormats.TERRAIN) {
             return DefaultVertexFormat.BLOCK;
         }
         return drawState.format();
