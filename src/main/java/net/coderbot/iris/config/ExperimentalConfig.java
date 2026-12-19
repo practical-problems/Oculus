@@ -36,6 +36,8 @@ public final class ExperimentalConfig {
 	public static boolean reuseOrderingGraphs;
 	public static boolean fastOrderingGraphMap;
 	public static boolean noSortWithoutShaders;
+	// Vertex writing (batch 2)
+	public static boolean fastExtendedAttributes;
 	// Vertex writing (batch 2): ExtendedVertexLayout.PATH_* bits of the enabled fast paths
 	public static int vertexPathMask;
 	// Timing
@@ -138,6 +140,7 @@ public final class ExperimentalConfig {
 
 	public static final String GROUP_CPU = "Per-frame CPU";
 	public static final String GROUP_ENTITIES = "Entities";
+	public static final String GROUP_VERTEX = "Vertex writing (batch 2, testing)";
 	public static final String GROUP_TIMING = "Timing";
 
 	public static final List<Option> OPTIONS;
@@ -183,6 +186,10 @@ public final class ExperimentalConfig {
 		o.add(toggle("noSortWithoutShaders", GROUP_ENTITIES, "No sort without shaders",
 			"Skips sorting the entity list by type while no shader pack is active (the sort only helps shader batching).",
 			"Less CPU time with shaders off; no effect with shaders on.", Risk.LOW, "Vanilla draw order without shaders.", NOW));
+		o.add(new Option("fastExtendedAttributes", GROUP_VERTEX, "Direct extended attributes",
+			"When a vertex ends, writes the attributes shaders add (entity IDs, mid-texture coordinate, tangent, mid-block) with direct stores at precomputed offsets instead of one call per attribute. Only for buffers in exactly Iris's own formats; anything else keeps the old path.",
+			"Less CPU per vertex on Iris's per-element path (modded block entities, text, gear).", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check before trusting it.",
+			NOW, false, OFF_ON, ZERO_ONE, 0));
 		o.add(new Option("timingOverlay", GROUP_TIMING, "Timing overlay",
 			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second, plus average FPS and the 1% low. Frames with a menu open are not counted.",
 			"Measure each option's effect.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
@@ -286,7 +293,8 @@ public final class ExperimentalConfig {
 		noSortWithoutShaders = on("noSortWithoutShaders");
 		timingOverlay = on("timingOverlay");
 		timingLogSeconds = get("timingLogSeconds").value();
-		vertexPathMask = 0;
+		fastExtendedAttributes = on("fastExtendedAttributes");
+		vertexPathMask = (fastExtendedAttributes ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES : 0);
 		vertexSelfCheck = on("vertexSelfCheck");
 		net.coderbot.iris.vertices.VertexSelfCheck.setEnabled(vertexSelfCheck);
 	}

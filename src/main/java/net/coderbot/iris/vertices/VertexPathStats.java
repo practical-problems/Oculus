@@ -60,8 +60,14 @@ public final class VertexPathStats {
 	// Embeddium's fallback writers feeding an Iris-extended BufferBuilder (these vertices are also counted as SLOW_*).
 	public static final int FALLBACK_QUAD = 17;
 	public static final int FALLBACK_GLYPH = 18;
+	// Batch 2 fast paths actually taken (items 16-18) and their declines.
+	public static final int FAST16 = 19;          // vertices finished with direct attribute stores
+	public static final int FAST16_DECLINED = 20; // layout/format/element check failed: old path ran
+	public static final int FAST17 = 21;          // whole entity vertices written in one go
+	public static final int FAST18 = 22;          // polygons whose data was computed from raw reads
+	public static final int V14_SEPARATE_AO = 23; // vertex(14 args) declined: separate-AO alpha pending
 
-	private static final int COUNT = 19;
+	private static final int COUNT = 24;
 
 	private static final LongAdder[] ADDERS = new LongAdder[COUNT];
 	private static final long[] lastSum = new long[COUNT];
@@ -215,7 +221,10 @@ public final class VertexPathStats {
 				+ ", other formats=" + perFrame(c[V14_OTHER_FORMAT], f)
 				+ " | Embeddium fast writers entity=" + perFrame(c[EMB_ENTITY], f) + " text=" + perFrame(c[EMB_TEXT], f)
 				+ " | Embeddium fallback into Iris builders quads=" + perFrame(c[FALLBACK_QUAD], f)
-				+ " glyphs=" + perFrame(c[FALLBACK_GLYPH], f);
+				+ " glyphs=" + perFrame(c[FALLBACK_GLYPH], f)
+				+ " | fast paths taken: 16 direct attributes=" + perFrame(c[FAST16], f) + " (declined " + perFrame(c[FAST16_DECLINED], f) + ")"
+				+ ", 17 whole vertices=" + perFrame(c[FAST17], f) + " (declined for separate AO " + perFrame(c[V14_SEPARATE_AO], f) + ")"
+				+ ", 18 raw-read polygons=" + perFrame(c[FAST18], f);
 		}
 		java.util.Arrays.fill(logAcc, 0);
 		logFrames = 0;
@@ -236,6 +245,8 @@ public final class VertexPathStats {
 			rows.add(new String[] {"  vertex(14): candidates / all", perFrame(c[V14_CANDIDATE], f), perFrame(v14Entity, f)});
 			rows.add(new String[] {"  Embeddium entity / text", perFrame(c[EMB_ENTITY], f), perFrame(c[EMB_TEXT], f)});
 			rows.add(new String[] {"  fallback quads / glyphs", perFrame(c[FALLBACK_QUAD], f), perFrame(c[FALLBACK_GLYPH], f)});
+			rows.add(new String[] {"  fast 16 / 17", perFrame(c[FAST16], f), perFrame(c[FAST17], f)});
+			rows.add(new String[] {"  fast 18 polygons", perFrame(c[FAST18], f), ""});
 		}
 		java.util.Arrays.fill(overlayAcc, 0);
 		overlayFrames = 0;

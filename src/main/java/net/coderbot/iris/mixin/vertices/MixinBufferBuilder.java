@@ -295,39 +295,44 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			iris$recordElements();
 		}
 
-		if (injectNormalAndUV1 && currentElement == DefaultVertexFormat.ELEMENT_NORMAL) {
+		// Item 16 (Experimental page > Direct extended attributes): same bytes and element moves, fewer calls.
+		boolean direct = (iris$effectivePathMask() & ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES) != 0 && iris$finishAttributesDirect();
+
+		if (!direct) {
+			if (injectNormalAndUV1 && currentElement == DefaultVertexFormat.ELEMENT_NORMAL) {
+				this.putInt(0, 0);
+				this.nextElement();
+			}
+
+			if (iris$isTerrain) {
+				// ENTITY_ELEMENT
+				this.putShort(0, currentBlock);
+				this.putShort(2, currentRenderType);
+			} else {
+				// ENTITY_ELEMENT
+				this.putShort(0, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedEntity());
+				this.putShort(2, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedBlockEntity());
+				this.putShort(4, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedItem());
+			}
+
+			this.nextElement();
+
+			// MID_TEXTURE_ELEMENT
+			this.putFloat(0, 0);
+			this.putFloat(4, 0);
+			this.nextElement();
+			// TANGENT_ELEMENT
 			this.putInt(0, 0);
 			this.nextElement();
-		}
-
-		if (iris$isTerrain) {
-			// ENTITY_ELEMENT
-			this.putShort(0, currentBlock);
-			this.putShort(2, currentRenderType);
-		} else {
-			// ENTITY_ELEMENT
-			this.putShort(0, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedEntity());
-			this.putShort(2, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedBlockEntity());
-			this.putShort(4, (short) CapturedRenderingState.INSTANCE.getCurrentRenderedItem());
-		}
-
-		this.nextElement();
-
-		// MID_TEXTURE_ELEMENT
-		this.putFloat(0, 0);
-		this.putFloat(4, 0);
-		this.nextElement();
-		// TANGENT_ELEMENT
-		this.putInt(0, 0);
-		this.nextElement();
-		if (iris$isTerrain) {
-			// MID_BLOCK_ELEMENT
-			int posIndex = this.nextElementByte - 48;
-			float x = buffer.getFloat(posIndex);
-			float y = buffer.getFloat(posIndex + 4);
-			float z = buffer.getFloat(posIndex + 8);
-			this.putInt(0, ExtendedDataHelper.computeMidBlock(x, y, z, currentLocalPosX, currentLocalPosY, currentLocalPosZ));
-			this.nextElement();
+			if (iris$isTerrain) {
+				// MID_BLOCK_ELEMENT
+				int posIndex = this.nextElementByte - 48;
+				float x = buffer.getFloat(posIndex);
+				float y = buffer.getFloat(posIndex + 4);
+				float z = buffer.getFloat(posIndex + 8);
+				this.putInt(0, ExtendedDataHelper.computeMidBlock(x, y, z, currentLocalPosX, currentLocalPosY, currentLocalPosZ));
+				this.nextElement();
+			}
 		}
 
 		vertexCount++;
@@ -338,6 +343,53 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			}
 			fillExtendedData(vertexCount);
 		}
+	}
+
+	/**
+	 * Item 16 (after Emberlens's ExtendedVertexLayout): writes every attribute Iris adds to a vertex with direct buffer
+	 * stores at offsets computed once per format, instead of one putShort/putFloat/putInt call per element. The
+	 * nextElement() calls stay, the same number as the old path: Embeddium replaces nextElement and keeps its own copy of
+	 * the current element, so the element state may only move through it. Declines (the old path runs) unless the builder
+	 * holds exactly the Iris format of its layout and stands on the element the old path expects.
+	 */
+	@Unique
+	private boolean iris$finishAttributesDirect() {
+		ExtendedVertexLayout layout = iris$layout;
+		if (layout == null || !layout.valid || format != layout.format || elementIndex != layout.pendingElement) {
+			if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+				VertexPathStats.add(VertexPathStats.FAST16_DECLINED);
+			}
+			return false;
+		}
+		ByteBuffer buffer = this.buffer;
+		int start = this.nextElementByte - layout.pendingOffset;
+		if (layout.kind == ExtendedVertexLayout.KIND_TEXT) {
+			buffer.putInt(start + layout.normalOffset, 0);
+		}
+		int ids = start + layout.idOffset;
+		if (layout.kind == ExtendedVertexLayout.KIND_TERRAIN) {
+			buffer.putShort(ids, currentBlock);
+			buffer.putShort(ids + 2, currentRenderType);
+		} else {
+			CapturedRenderingState state = CapturedRenderingState.INSTANCE;
+			buffer.putShort(ids, (short) state.getCurrentRenderedEntity());
+			buffer.putShort(ids + 2, (short) state.getCurrentRenderedBlockEntity());
+			buffer.putShort(ids + 4, (short) state.getCurrentRenderedItem());
+		}
+		buffer.putFloat(start + layout.midTextureOffset, 0);
+		buffer.putFloat(start + layout.midTextureOffset + 4, 0);
+		buffer.putInt(start + layout.tangentOffset, 0);
+		if (layout.midBlockOffset >= 0) {
+			buffer.putInt(start + layout.midBlockOffset, ExtendedDataHelper.computeMidBlock(buffer.getFloat(start), buffer.getFloat(start + 4),
+				buffer.getFloat(start + 8), currentLocalPosX, currentLocalPosY, currentLocalPosZ));
+		}
+		for (int calls = layout.remainingCalls; calls > 0; calls--) {
+			this.nextElement();
+		}
+		if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+			VertexPathStats.add(VertexPathStats.FAST16);
+		}
+		return true;
 	}
 
 	@Unique
