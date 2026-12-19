@@ -15,7 +15,8 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Applies the vertex path counting mixins only when the developer option "Vertex path stats" was on at startup
+ * Applies the vertex path counting mixins (Embeddium's fallback writers; the vertex(14 args) classification lives in
+ * MixinBufferBuilder behind VertexPathStats.ENABLED) only when the developer option "Vertex path stats" was on at startup
  * ({@code vertexPathStats=true} in config/oculus-experimental.properties, or {@code -Dspectacles.vertexPathStats=true}).
  * Off (the default) means these mixins do not exist at all. When on, it sets the system property that
  * {@code VertexPathStats.ENABLED} reads, so the counting in our own classes matches the mixins applied.

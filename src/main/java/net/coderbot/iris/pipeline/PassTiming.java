@@ -173,6 +173,7 @@ public final class PassTiming {
 		if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
 			return;
 		}
+		net.coderbot.iris.vertices.VertexSelfCheck.endFrame();
 		long now = System.nanoTime();
 		Minecraft minecraft = Minecraft.getInstance();
 		if (VertexPathStats.ENABLED) {
@@ -407,7 +408,8 @@ public final class PassTiming {
 			+ " | shader pack: " + Iris.getCurrentPackName()
 			+ " | Flywheel compat: " + FlwCompatStatus.status
 			+ " | experimental options on: " + (options.length() == 0 ? "none" : options)
-			+ (VertexPathStats.ENABLED ? " | vertex path stats: ON (adds CPU cost)" : "");
+			+ (VertexPathStats.ENABLED ? " | vertex path stats: ON (adds CPU cost)" : "")
+			+ (net.coderbot.iris.vertices.VertexSelfCheck.active ? " | vertex self-check: ON (heavy CPU cost)" : "");
 	}
 
 	private static String jarVersion() {

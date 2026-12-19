@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.coderbot.iris.block_rendering.BlockRenderingSettings;
+import net.coderbot.iris.config.ExperimentalConfig;
 import net.coderbot.iris.vendored.joml.Vector3f;
 import net.coderbot.iris.vertices.NormI8;
 import org.jetbrains.annotations.NotNull;
@@ -15,11 +16,13 @@ import net.coderbot.iris.uniforms.CapturedRenderingState;
 import net.coderbot.iris.vertices.BlockSensitiveBufferBuilder;
 import net.coderbot.iris.vertices.BufferBuilderPolygonView;
 import net.coderbot.iris.vertices.ExtendedDataHelper;
+import net.coderbot.iris.vertices.ExtendedVertexLayout;
 import net.coderbot.iris.vertices.ExtendingBufferBuilder;
 import net.coderbot.iris.vertices.IrisVertexFormats;
 import net.coderbot.iris.vertices.NormalHelper;
-import net.coderbot.iris.vertices.VertexPathSource;
+import net.coderbot.iris.vertices.VertexPathControl;
 import net.coderbot.iris.vertices.VertexPathStats;
+import net.coderbot.iris.vertices.VertexSelfCheck;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +39,7 @@ import java.nio.ByteBuffer;
  * Dynamically and transparently extends the vanilla vertex formats with additional data
  */
 @Mixin(BufferBuilder.class)
-public abstract class MixinBufferBuilder extends DefaultedVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder, VertexPathSource {
+public abstract class MixinBufferBuilder extends DefaultedVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder, VertexPathControl {
 	@Unique
 	private boolean extending;
 
@@ -73,6 +76,21 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	@Unique
 	private int currentLocalPosZ;
 
+	/** Batch 2: byte layout of the format Iris widened this builder to (null when not extending). */
+	@Unique
+	private ExtendedVertexLayout iris$layout;
+
+	/** Batch 2: -1 = follow the Experimental page; self-check scratch builders set a fixed path mask. */
+	@Unique
+	private int iris$pathMask = -1;
+
+	/** Vertex self-check (developer tool): inputs of the polygon being written, render thread only. */
+	@Unique
+	private VertexSelfCheck.Recorder iris$recorder;
+
+	@Unique
+	private boolean iris$wholeVertexRecorded;
+
 	@Shadow
 	private boolean fastFormat;
 
@@ -93,6 +111,12 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 
 	@Shadow
 	private @Nullable VertexFormatElement currentElement;
+
+	@Shadow
+	private int elementIndex;
+
+	@Shadow
+	private int vertices;
 
 	@Shadow
 	public abstract void begin(VertexFormat.Mode drawMode, VertexFormat vertexFormat);
@@ -123,6 +147,12 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		if (extending) {
 			injectNormalAndUV1 = format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
 		}
+
+		iris$layout = null;
+		iris$wholeVertexRecorded = false;
+		if (iris$recorder != null) {
+			iris$recorder.reset();
+		}
 	}
 
 	@Inject(method = "begin", at = @At("RETURN"))
@@ -136,7 +166,73 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 				this.iris$isTerrain = false;
 			}
 			this.currentElement = this.format.getElements().get(0);
+			this.iris$layout = this.iris$isTerrain ? ExtendedVertexLayout.TERRAIN
+				: this.injectNormalAndUV1 ? ExtendedVertexLayout.TEXT : ExtendedVertexLayout.ENTITY;
 		}
+	}
+
+	/**
+	 * Batch 2 entry for whole vertices. With every developer option off this only reads two static flags. Classifies
+	 * the call for the vertex path counters and records it for the vertex self-check; the vanilla method then runs.
+	 */
+	@Inject(method = "vertex(FFFFFFFFFIIFFF)V", at = @At("HEAD"))
+	private void iris$onWholeVertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
+									int overlay, int light, float normalX, float normalY, float normalZ, CallbackInfo ci) {
+		if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+			VertexPathStats.vertexCall(iris$vertexPathKind(), this.format, this.mode, this.defaultColorSet, this.elementIndex,
+				this.nextElementByte, this.buffer.capacity());
+		}
+		if (VertexSelfCheck.active && extending) {
+			iris$recordWholeVertex(x, y, z, red, green, blue, alpha, u, v, overlay, light, normalX, normalY, normalZ);
+		}
+	}
+
+	@Unique
+	private void iris$recordWholeVertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
+										int overlay, int light, float normalX, float normalY, float normalZ) {
+		if (!VertexSelfCheck.canRecord(mode)) {
+			return;
+		}
+		if (iris$recorder == null) {
+			iris$recorder = new VertexSelfCheck.Recorder();
+		}
+		if (elementIndex != 0 || defaultColorSet) {
+			// A call in the middle of a vertex, or with a default colour, cannot be replayed faithfully.
+			iris$recorder.markUnrecordable();
+			return;
+		}
+		iris$recorder.recordWholeVertex(iris$vertexPathKind(), mode, currentBlock, currentRenderType, currentLocalPosX, currentLocalPosY,
+			currentLocalPosZ, x, y, z, red, green, blue, alpha, u, v, overlay, light, normalX, normalY, normalZ);
+		iris$wholeVertexRecorded = true;
+	}
+
+	/** Self-check: the element bytes written so far for this vertex, just before Iris's endVertex hook adds its own. */
+	@Unique
+	private void iris$recordElements() {
+		if (iris$wholeVertexRecorded) {
+			iris$wholeVertexRecorded = false;
+			return;
+		}
+		if (!VertexSelfCheck.canRecord(mode)) {
+			return;
+		}
+		if (iris$recorder == null) {
+			iris$recorder = new VertexSelfCheck.Recorder();
+		}
+		ExtendedVertexLayout layout = iris$layout;
+		if (layout == null || !layout.valid || format != layout.format || elementIndex != layout.pendingElement) {
+			iris$recorder.markUnrecordable();
+			return;
+		}
+		iris$recorder.recordElements(iris$vertexPathKind(), mode, currentBlock, currentRenderType, currentLocalPosX, currentLocalPosY,
+			currentLocalPosZ, buffer, nextElementByte - layout.pendingOffset, layout.pendingOffset);
+	}
+
+	/** Paths in effect for this builder: its own mask (self-check scratch builders) or the Experimental page's. */
+	@Unique
+	private int iris$effectivePathMask() {
+		int mask = iris$pathMask;
+		return mask >= 0 ? mask : ExperimentalConfig.vertexPathMask;
 	}
 
 	@Override
@@ -167,6 +263,11 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		extending = false;
 		injectNormalAndUV1 = false;
 		vertexCount = 0;
+		iris$layout = null;
+		iris$wholeVertexRecorded = false;
+		if (iris$recorder != null) {
+			iris$recorder.reset();
+		}
 	}
 
 	@Inject(method = "switchFormat", at = @At("RETURN"))
@@ -185,9 +286,13 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			return;
 		}
 
-		if (VertexPathStats.ENABLED) {
+		if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
 			// Developer counter (Experimental page > Vertex path stats); a static final, so this is gone when off.
 			VertexPathStats.slowVertex(iris$vertexPathKind(), mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.TRIANGLES);
+		}
+
+		if (VertexSelfCheck.active) {
+			iris$recordElements();
 		}
 
 		if (injectNormalAndUV1 && currentElement == DefaultVertexFormat.ELEMENT_NORMAL) {
@@ -228,7 +333,7 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		vertexCount++;
 
 		if (mode == VertexFormat.Mode.QUADS && vertexCount == 4 || mode == VertexFormat.Mode.TRIANGLES && vertexCount == 3) {
-			if (VertexPathStats.ENABLED) {
+			if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
 				VertexPathStats.add(vertexCount == 4 ? VertexPathStats.POLY_QUAD : VertexPathStats.POLY_TRI);
 			}
 			fillExtendedData(vertexCount);
@@ -294,6 +399,55 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 				buffer.putInt(nextElementByte - tangentOffset - stride * vertex, tangent);
 			}
 		}
+
+		if (iris$recorder != null) {
+			iris$recorder.polygonDone(buffer, nextElementByte, stride, vertexAmount, iris$effectivePathMask());
+		}
+	}
+
+	@Override
+	public void iris$setPathMask(int mask) {
+		this.iris$pathMask = mask;
+	}
+
+	@Override
+	public ByteBuffer iris$buffer() {
+		return this.buffer;
+	}
+
+	@Override
+	public int iris$nextElementByte() {
+		return this.nextElementByte;
+	}
+
+	@Override
+	public int iris$elementIndex() {
+		return this.elementIndex;
+	}
+
+	@Override
+	public VertexFormatElement iris$currentElement() {
+		return this.currentElement;
+	}
+
+	@Override
+	public int iris$vertices() {
+		return this.vertices;
+	}
+
+	@Override
+	public int iris$polygonVertexCount() {
+		return this.vertexCount;
+	}
+
+	@Override
+	public boolean iris$extending() {
+		return this.extending;
+	}
+
+	@Override
+	public boolean iris$injectsNormalAndUV1() {
+		return this.injectNormalAndUV1;
 	}
 
 	@Override

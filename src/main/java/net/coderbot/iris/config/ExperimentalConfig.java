@@ -36,9 +36,12 @@ public final class ExperimentalConfig {
 	public static boolean reuseOrderingGraphs;
 	public static boolean fastOrderingGraphMap;
 	public static boolean noSortWithoutShaders;
+	// Vertex writing (batch 2): ExtendedVertexLayout.PATH_* bits of the enabled fast paths
+	public static int vertexPathMask;
 	// Timing
 	public static boolean timingOverlay;
 	public static int timingLogSeconds;
+	public static boolean vertexSelfCheck;
 
 	public enum Risk {
 		LOW("Low", 0x55FF55), MEDIUM("Medium", 0xFFFF55), HIGH("High", 0xFF5555);
@@ -192,6 +195,10 @@ public final class ExperimentalConfig {
 			"Developer tool: counts how many vertices go through each write path (Iris's per-element path, Embeddium's fast writers, Embeddium's fallback) and which vertex(...) calls a batch 2 fast path could take. Reported per frame by the timing log and overlay. Changes nothing in what is drawn.",
 			"Shows whether batch 2 vertex work would help in your pack.", Risk.LOW, "Costs CPU while on; keep it off for performance measurements.",
 			"Applies after a restart", false, OFF_ON, ZERO_ONE, 0));
+		o.add(new Option("vertexSelfCheck", GROUP_TIMING, "Vertex self-check",
+			"Developer tool: records the polygons Iris writes and replays them into scratch buffers through the old per-element path and through the enabled vertex-writing options, comparing every byte and the buffer state. The first difference is logged, then the check switches itself off. A summary goes to latest.log every 10 s.",
+			"Proves the vertex-writing options write exactly what the old path writes.", Risk.LOW, "Costs a lot of CPU while on; never use it for performance measurements.",
+			NOW, false, OFF_ON, ZERO_ONE, 0));
 		OPTIONS = Collections.unmodifiableList(o);
 	}
 
@@ -279,6 +286,9 @@ public final class ExperimentalConfig {
 		noSortWithoutShaders = on("noSortWithoutShaders");
 		timingOverlay = on("timingOverlay");
 		timingLogSeconds = get("timingLogSeconds").value();
+		vertexPathMask = 0;
+		vertexSelfCheck = on("vertexSelfCheck");
+		net.coderbot.iris.vertices.VertexSelfCheck.setEnabled(vertexSelfCheck);
 	}
 
 	public static boolean timingActive() {
