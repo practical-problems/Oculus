@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.coderbot.iris.Iris;
 import net.coderbot.iris.compat.flywheel.FlwCompatStatus;
 import net.coderbot.iris.config.ExperimentalConfig;
+import net.coderbot.iris.vertices.VertexPathStats;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
@@ -174,9 +175,16 @@ public final class PassTiming {
 		}
 		long now = System.nanoTime();
 		Minecraft minecraft = Minecraft.getInstance();
+		if (VertexPathStats.ENABLED) {
+			// Vertex counts of this frame go into the windows only for gameplay frames with timing on.
+			VertexPathStats.endFrame(ExperimentalConfig.timingActive() && minecraft.level != null && minecraft.screen == null);
+		}
 		if (!ExperimentalConfig.timingActive() || minecraft.level == null) {
 			lastFrameNs = 0;
 			logWindowStart = 0;
+			if (VertexPathStats.ENABLED) {
+				VertexPathStats.resetWindows();
+			}
 			return;
 		}
 
@@ -337,6 +345,9 @@ public final class PassTiming {
 		if (frames != null) {
 			rows.add(new String[] {"FPS avg / 1% low", String.format("%.0f", frames[0]), String.format("%.0f", frames[1])});
 		}
+		if (VertexPathStats.ENABLED) {
+			rows.addAll(VertexPathStats.overlayRowsAndReset());
+		}
 		overlayRows = rows;
 	}
 
@@ -376,6 +387,12 @@ public final class PassTiming {
 			}
 			Iris.logger.info(line.toString());
 		}
+		if (VertexPathStats.ENABLED) {
+			String vertices = VertexPathStats.logLineAndReset(seconds);
+			if (vertices != null) {
+				Iris.logger.info(vertices);
+			}
+		}
 	}
 
 	/** Which setup produced the following timing entries (separate launches, e.g. built-in vs standalone Flywheel compat). */
@@ -389,7 +406,8 @@ public final class PassTiming {
 		return "Timing config: Spectacles " + jarVersion()
 			+ " | shader pack: " + Iris.getCurrentPackName()
 			+ " | Flywheel compat: " + FlwCompatStatus.status
-			+ " | experimental options on: " + (options.length() == 0 ? "none" : options);
+			+ " | experimental options on: " + (options.length() == 0 ? "none" : options)
+			+ (VertexPathStats.ENABLED ? " | vertex path stats: ON (adds CPU cost)" : "");
 	}
 
 	private static String jarVersion() {

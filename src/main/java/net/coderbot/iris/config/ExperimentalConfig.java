@@ -188,6 +188,10 @@ public final class ExperimentalConfig {
 			"Writes the same averages, plus average FPS, 1% low and frame time, to latest.log at the chosen interval. Works with shaders off too (FPS only).",
 			"A record for A/B tests.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
 			NOW, false, new String[] {"Off", "10 s", "30 s", "60 s"}, new int[] {0, 10, 30, 60}, 0));
+		o.add(new Option("vertexPathStats", GROUP_TIMING, "Vertex path stats",
+			"Developer tool: counts how many vertices go through each write path (Iris's per-element path, Embeddium's fast writers, Embeddium's fallback) and which vertex(...) calls a batch 2 fast path could take. Reported per frame by the timing log and overlay. Changes nothing in what is drawn.",
+			"Shows whether batch 2 vertex work would help in your pack.", Risk.LOW, "Costs CPU while on; keep it off for performance measurements.",
+			"Applies after a restart", false, OFF_ON, ZERO_ONE, 0));
 		OPTIONS = Collections.unmodifiableList(o);
 	}
 

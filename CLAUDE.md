@@ -7,7 +7,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
   Distant Horizons features of real Oculus 1.8.0 (Asek3/Oculus `1.20.1-new`), Mekanism fixes (Asek3 1.19.2 / Mekalus), PolarBearEs's
   DH integration (built on fangyu-mc's oculus-dh3-compat), and on dev the Emberlens optimizations.
-- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.0b1). Stable must stay an ancestor of
+- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.0b2). Stable must stay an ancestor of
   dev: commit shared docs on stable and merge stable into dev (`-s ours` when dev must keep its own version of a file).
 - The user tests in game (Prism instance with a ~400-mod pack, a backup world, Java 24, RTX 5070 Ti laptop,
   Embeddium 0.3.18.1, render distance 4, DH 128 chunks) and builds with JDK 17 in IntelliJ.
@@ -43,9 +43,12 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   warning ever shows, find the path first; no self-repair reload (user decision; if ever: one deferred reload per pipeline
   transition, guarded).
   `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
-- Then **batch 2: vertex writing (16-18)**. Requirements in `BACKPORT_CANDIDATES.md`: format checks at `begin()` (exact Iris
-  layout, never Flywheel's buffers), equivalence self-check (build first, validate old-vs-old), aggregated fast-path counters via
-  the pass timer, off for final measurements.
+- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** User order (2026-12-19): counters first, no fast path yet. Done in code,
+  untested: "Vertex path stats" (Experimental page > Timing, dev-only, off by default, needs a restart; counting mixins only
+  applied when on). **Next**: validate the counters in game (shaders off = no extended counts; Photon; screenshots identical with
+  it on/off), then profile the Photon village and modded-entity/GeckoLib scenes, then decide on 16-18. Findings from Embeddium
+  0.3.18.1's source and the full requirements (exact-format guard, self-check incl. padding rule, counters) in
+  `BACKPORT_CANDIDATES.md`.
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
   boundaries or variation); bisect options by group if it ever matters.
 - DH 3.4.0: checked from its jar; one break (`MixinDHRenderPassState` handler type). Temporary branch **`dh-3.4.0`**, rebuilt
@@ -63,7 +66,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - JDK 17 (JDK 21+ fails in repackaged commons-collections). Loom `dev.architectury.loom 1.2-SNAPSHOT`, Gradle 8.1.1.
 - `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`); dev also needs a `libs/create-1.19.2-*.jar`
   (Flywheel is extracted from it, see Code map). `mod_version` names the jar (stable `1.0.0`,
-  dev `1.1.0b1`; dev builds are betas of the next release, `<next version>b<N>` with N counting up per batch: batch 1 = `1.1.0b1`, batch 2 = `1.1.0b2`; user 2026-12-05, replaces the 2026-12-04 "ends in b" rule); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
+  dev `1.1.0b2`; dev builds are betas of the next release, `<next version>b<N>` with N counting up per batch: batch 1 = `1.1.0b1`, batch 2 = `1.1.0b2`; user 2026-12-05, replaces the 2026-12-04 "ends in b" rule); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512 (dev also downloads Create for
   Flywheel), builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
@@ -84,6 +87,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   (Flywheel loaded, `irisflw` absent, no `-Dspectacles.flywheel=false`). Flywheel is `modCompileOnly files(...)`:
   build.gradle extracts it from `libs/create-1.19.2-*.jar` (Create bundles it; no Maven has 0.6.9+ for 1.19.2, tterrag 404s)
   into `libs/flywheel-forge-1.19.2.jar`; CI downloads Create 1.19.2-0.5.1.i from Modrinth (SHA-512 from Modrinth's API).
+- Dev only: `vertices/VertexPathStats` + `VertexPathSource` (vertex path counters; `MixinBufferBuilder` implements the source and
+  counts in its `endVertex` hook; our Embeddium writers count too), gated mixins in `mixin/vertexstats` (`vertex(14 args)` hook,
+  Embeddium fallback writers) via `VertexPathStatsMixinPlugin` and `mixins.oculus.vertexstats.json`.
 - Dev only: `config/ExperimentalConfig` (options, `config/oculus-experimental.properties`), `gui/screen/ExperimentalScreen`,
   `pipeline/PassTiming` (timestamp queries + nanoTime per pass, whole-frame FPS/1% low on Forge's RenderTickEvent, frames with a
   menu open skipped; overlay and log).

@@ -10,6 +10,7 @@ import net.coderbot.iris.vendored.joml.Vector3f;
 import net.coderbot.iris.vertices.IrisVertexFormats;
 import net.coderbot.iris.vertices.NormI8;
 import net.coderbot.iris.vertices.NormalHelper;
+import net.coderbot.iris.vertices.VertexPathStats;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.lwjgl.system.MemoryUtil;
 
@@ -29,6 +30,9 @@ public class EntityVertexBufferWriterUnsafe extends VertexBufferWriterUnsafe imp
 
 	@Override
 	public void writeQuad(float x, float y, float z, int color, float u, float v, int light, int overlay, int normal) {
+		if (VertexPathStats.ENABLED) {
+			VertexPathStats.add(VertexPathStats.EMB_ENTITY); // developer counter, static final: gone when off
+		}
 		long i = this.writePointer;
 
 		vertexCount++;

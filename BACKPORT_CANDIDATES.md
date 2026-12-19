@@ -1,7 +1,7 @@
 # Backport candidates (non-DH)
 
 Changes from other Oculus forks that could be ported to this tree. Only changes that work with stock
-Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are batch 2, next once the built-in Oculus Flywheel Compat (dev, `compat/flywheel`) has passed its in-game test; 20 (with 21 folded in) was dropped 2026-11-24.
+Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are batch 2, started 2026-12-19 on dev (1.1.0b2) with the vertex path counters only: measure first, then decide whether the fast paths are worth it (status below the batch 2 requirements); 20 (with 21 folded in) was dropped 2026-11-24.
 
 Source so far: [Emberlens](https://github.com/shuttheirprayer/Emberlens) (1.20.1 fork of Oculus 1.8.x,
 LGPL-3.0 like this repo; port with credit). Read 2026-11-23 at `44ebaaff9`. Each entry was checked
@@ -58,9 +58,9 @@ the sign), and all callers, including other mods' writers, only see the packed r
 
 | # | Change | Emberlens commit | Our file(s) | Notes | Status |
 |---|---|---|---|---|---|
-| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | todo (batch 2; starts after the Flywheel Compat test) |
-| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | todo (batch 2; starts after the Flywheel Compat test) |
-| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | todo (batch 2; starts after the Flywheel Compat test) |
+| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | todo (batch 2: decide after the vertex path counters) |
+| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | todo (batch 2: decide after the vertex path counters) |
+| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | todo (batch 2: decide after the vertex path counters) |
 | 19 | Chunk meshing hooks: `@ModifyExpressionValue`/`@Local` instead of `@Inject` + `LocalCapture` (no callback object per block) | `c386e5ea5` | `iris/compat/sodium/mixin/block_id/MixinChunkRenderRebuildTask.java` | Needs MixinExtras, which this tree does not bundle (would need jar-in-jar). Our 1.19.2 Embeddium meshing code also differs | todo |
 
 > Requirements for 16-18 (user, 2026-11-23): Oculus Flywheel Compat writes and reads its own unsafe 52-byte vertex format (`ExtendedBlockWriterUnsafe`, `IrisBlockVertexListUnsafe`) while shaders are on. `ExtendedVertexLayout` (16) and the 56-byte fast entity vertex path (17) must only engage when the BufferBuilder's current `VertexFormat` is exactly the Iris format they were built for (identity check, plus stride and element layout), fall back to the stock path for anything else, and never touch buffers or formats Flywheel owns. Test them together with Flywheel Compat near Create contraptions (moving and static, shaders on), with the options on and off, and watch for vertex corruption or an EXCEPTION_ACCESS_VIOLATION like the known shader-toggle crash.
@@ -84,6 +84,43 @@ the sign), and all callers, including other mods' writers, only see the packed r
 > otherwise) and is off for the final performance measurements; it must not change which path is taken. BufferBuilders are also
 > used off the render thread (e.g. Flywheel's thread-local model builders), so the counters must be thread-safe and cheap
 > (`LongAdder` or per-thread counts summed at report time), not plain shared ints.
+
+> Batch 2 order (user, 2026-12-19): counters first, nothing else. First establish how much vertex traffic actually takes the
+> per-element BufferBuilder path in our 1.19.2 setup, given Embeddium's own fast entity writer: count vertices by format and
+> eligibility, and tell the slow path apart from Embeddium's fast path where practical. Dev-only, off by default, independent
+> of rendering, aggregated counts reported through PassTiming, no per-vertex logging or timing calls. Once the counters are
+> validated, profile the Photon village and a few modded-entity/GeckoLib scenes, then decide whether 16-18 are worth doing.
+> For the later self-check: compare all meaningful vertex fields and builder state, and ignore padding bytes only after
+> confirming they are not consumed downstream (the old path leaves the padding bytes as they were in memory, Emberlens's fast
+> path writes zeros there). No fast path until that decision.
+
+**Batch 2 status (2026-12-19): vertex path counters on dev (1.1.0b2), untested in game.** Experimental page > Timing >
+"Vertex path stats" (`vertexPathStats`, off by default, applies after a restart; `-Dspectacles.vertexPathStats=true` also
+works). `VertexPathStatsMixinPlugin` reads it at startup: off = the counting mixins (`mixins.oculus.vertexstats.json`) are not
+applied and `VertexPathStats.ENABLED` (a static final from a system property the plugin sets) is false, so the guarded calls in
+our own code compile away. Counted, per gameplay frame (menu frames dropped), in the timing log (one extra "Vertex paths" line
+per entry) and the overlay:
+- per-element BufferBuilder path (Iris's `endVertex` hook): vertices by kind (terrain, entity, text = widened
+  POSITION_COLOR_TEX_LIGHTMAP), the part without polygon data (mode other than QUADS/TRIANGLES), polygons finished (item 18's work);
+- `BufferBuilder.vertex(14 args)` calls (item 17's entry): fast-path candidates (Iris entity builder, exact `IrisVertexFormats.ENTITY`,
+  56-byte layout checked once at startup, no default colour, `elementIndex == 0`, QUADS/TRIANGLES, capacity) and the first reason
+  for every other call (text builder, default colour, mid-vertex, mode, capacity, layout; terrain builders; other formats);
+- Embeddium's direct writers (our `EntityVertexBufferWriter*`, `GlyphVertexBufferWriter*`) and Embeddium's fallback writers feeding
+  an Iris-extended builder (quads, glyphs).
+Counters are `LongAdder`s folded once per frame on the render thread; the "Timing config" line says "vertex path stats: ON" so
+windows measured with it on are marked. Logic checked offline (stand-in classes): classification, menu-frame drop, counts from
+another thread, window reset.
+
+What Embeddium 0.3.18.1 does (its source, tag `forge-19.2-final`): entity models (`ModelPart`), item models, `putBulkData`,
+text, particles and lines go through its vertex sinks. A sink writes directly only when its vertex format equals the builder's;
+our compat swaps `QUADS` on an Iris entity builder to our entity writer, so entity models and items are already fast. Under
+shaders three things fall back to the per-element path: `putBulkData` (Embeddium's override needs `fastFormat`, which Iris turns
+off for widened formats, so it calls `vertex(14 args)` per vertex), `QUADS` into terrain builders (block models), and text:
+our compat only swaps `GLYPHS` when the builder is TERRAIN, but text is widened to ENTITY, so our glyph writer is never used and
+all world text goes per element (expect `fallback glyphs` > 0 and `Embeddium text` = 0). Possible cheap follow-up, not done:
+swap `GLYPHS` on entity builders to the entity writer (it writes the same overlay 0/10 and computes the face normal like the slow
+path); needs the self-check style comparison first. Mods that call `vertex(14 args)` themselves (GeckoLib 3, many block entity
+renderers) also take the per-element path.
 
 ## Optional features
 

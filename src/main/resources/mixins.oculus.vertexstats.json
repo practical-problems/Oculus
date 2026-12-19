@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "plugin": "net.coderbot.iris.mixin.vertexstats.VertexPathStatsMixinPlugin",
+  "package": "net.coderbot.iris.mixin.vertexstats",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MixinBufferBuilder_VertexPathStats",
+    "sodium.AccessorVertexWriterFallback",
+    "sodium.MixinQuadVertexWriterFallback_VertexPathStats",
+    "sodium.MixinGlyphVertexWriterFallback_VertexPathStats"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

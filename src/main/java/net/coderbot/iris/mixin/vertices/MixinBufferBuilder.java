@@ -18,6 +18,8 @@ import net.coderbot.iris.vertices.ExtendedDataHelper;
 import net.coderbot.iris.vertices.ExtendingBufferBuilder;
 import net.coderbot.iris.vertices.IrisVertexFormats;
 import net.coderbot.iris.vertices.NormalHelper;
+import net.coderbot.iris.vertices.VertexPathSource;
+import net.coderbot.iris.vertices.VertexPathStats;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,7 +36,7 @@ import java.nio.ByteBuffer;
  * Dynamically and transparently extends the vanilla vertex formats with additional data
  */
 @Mixin(BufferBuilder.class)
-public abstract class MixinBufferBuilder extends DefaultedVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder {
+public abstract class MixinBufferBuilder extends DefaultedVertexConsumer implements BufferVertexConsumer, BlockSensitiveBufferBuilder, ExtendingBufferBuilder, VertexPathSource {
 	@Unique
 	private boolean extending;
 
@@ -183,6 +185,11 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 			return;
 		}
 
+		if (VertexPathStats.ENABLED) {
+			// Developer counter (Experimental page > Vertex path stats); a static final, so this is gone when off.
+			VertexPathStats.slowVertex(iris$vertexPathKind(), mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.TRIANGLES);
+		}
+
 		if (injectNormalAndUV1 && currentElement == DefaultVertexFormat.ELEMENT_NORMAL) {
 			this.putInt(0, 0);
 			this.nextElement();
@@ -221,6 +228,9 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		vertexCount++;
 
 		if (mode == VertexFormat.Mode.QUADS && vertexCount == 4 || mode == VertexFormat.Mode.TRIANGLES && vertexCount == 3) {
+			if (VertexPathStats.ENABLED) {
+				VertexPathStats.add(vertexCount == 4 ? VertexPathStats.POLY_QUAD : VertexPathStats.POLY_TRI);
+			}
 			fillExtendedData(vertexCount);
 		}
 	}
@@ -284,6 +294,14 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 				buffer.putInt(nextElementByte - tangentOffset - stride * vertex, tangent);
 			}
 		}
+	}
+
+	@Override
+	public int iris$vertexPathKind() {
+		if (!extending) {
+			return VertexPathStats.KIND_NONE;
+		}
+		return iris$isTerrain ? VertexPathStats.KIND_TERRAIN : injectNormalAndUV1 ? VertexPathStats.KIND_TEXT : VertexPathStats.KIND_ENTITY;
 	}
 
 	@Override
