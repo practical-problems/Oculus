@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultedVertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.coderbot.iris.block_rendering.BlockRenderingSettings;
+import net.coderbot.iris.vertices.SeparateAoState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,7 +25,7 @@ import java.util.Arrays;
  * behavior, though conditionally controlled by the current shader pack of course.
  */
 @Mixin(value = BufferBuilder.class, priority = 999)
-public abstract class MixinBufferBuilder_SeparateAo extends DefaultedVertexConsumer {
+public abstract class MixinBufferBuilder_SeparateAo extends DefaultedVertexConsumer implements SeparateAoState {
 	private float[] brightnesses;
 
 	private int brightnessIndex;
@@ -41,6 +42,11 @@ public abstract class MixinBufferBuilder_SeparateAo extends DefaultedVertexConsu
 		}
 
 		super.putBulkData(matrixEntry, quad, brightnesses, red, green, blue, lights, overlay, useQuadColorData);
+	}
+
+	@Override
+	public boolean iris$separateAoPending() {
+		return brightnesses != null;
 	}
 
 	@ModifyVariable(method = "vertex", at = @At("HEAD"), index = 7, argsOnly = true)

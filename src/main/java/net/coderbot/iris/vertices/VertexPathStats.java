@@ -77,9 +77,9 @@ public final class VertexPathStats {
 	private static long logFrames;
 
 	/**
-	 * Whether IrisVertexFormats.ENTITY has the 56-byte layout a whole-vertex fast path (item 17) would write:
-	 * normal at 32, entity IDs at 36, mid-UV at 42, tangent at 50. Checked once; if false every candidate counts as
-	 * {@link #V14_LAYOUT}.
+	 * Whether IrisVertexFormats.ENTITY has the 56-byte layout the whole-vertex writer (item 17) writes: normal at 32,
+	 * entity IDs at 36, mid-UV at 42, tangent at 50, on a little-endian machine. Checked once; if false every candidate
+	 * counts as {@link #V14_LAYOUT} and item 17 never runs.
 	 */
 	public static final boolean ENTITY_FAST_LAYOUT;
 	private static final String LAYOUT_DESCRIPTION;
@@ -105,7 +105,8 @@ public final class VertexPathStats {
 			}
 			offset += element.getByteSize();
 		}
-		ENTITY_FAST_LAYOUT = entity.getVertexSize() == 56 && offset == 56 && normal == 32 && id == 36 && midTexture == 42 && tangent == 50;
+		ENTITY_FAST_LAYOUT = entity.getVertexSize() == 56 && offset == 56 && normal == 32 && id == 36 && midTexture == 42 && tangent == 50
+			&& ExtendedVertexLayout.ENTITY.valid && ExtendedVertexLayout.LITTLE_ENDIAN;
 		LAYOUT_DESCRIPTION = "size " + entity.getVertexSize() + ", normal@" + normal + ", ids@" + id + ", midUV@" + midTexture + ", tangent@" + tangent;
 
 		if (ENABLED) {
@@ -133,8 +134,8 @@ public final class VertexPathStats {
 	 * BufferBuilder.vertex(14 args), at its start. Classifies the call by the first reason a whole-vertex fast path
 	 * (Emberlens's MixinBufferBuilder_FastEntityVertex, adapted) would have to decline it; only reads state.
 	 */
-	public static void vertexCall(int kind, VertexFormat format, VertexFormat.Mode mode, boolean defaultColorSet,
-								  int elementIndex, int nextElementByte, int capacity) {
+	public static int classify(int kind, VertexFormat format, VertexFormat.Mode mode, boolean defaultColorSet,
+							   int elementIndex, int nextElementByte, int capacity, boolean separateAoPending) {
 		int counter;
 		if (kind == KIND_TERRAIN) {
 			counter = V14_TERRAIN;
@@ -144,6 +145,8 @@ public final class VertexPathStats {
 			counter = V14_TEXT_BUILDER;
 		} else if (!ENTITY_FAST_LAYOUT) {
 			counter = V14_LAYOUT;
+		} else if (separateAoPending) {
+			counter = V14_SEPARATE_AO;
 		} else if (defaultColorSet) {
 			counter = V14_DEFAULT_COLOR;
 		} else if (elementIndex != 0) {
@@ -155,6 +158,11 @@ public final class VertexPathStats {
 		} else {
 			counter = V14_CANDIDATE;
 		}
+		return counter;
+	}
+
+	/** Counts a classified vertex(14 args) call. */
+	public static void vertexCall(int counter) {
 		ADDERS[counter].increment();
 	}
 
@@ -202,7 +210,7 @@ public final class VertexPathStats {
 		String line = null;
 		if (f > 0) {
 			long v14Entity = c[V14_CANDIDATE] + c[V14_TEXT_BUILDER] + c[V14_LAYOUT] + c[V14_DEFAULT_COLOR] + c[V14_MID_VERTEX]
-				+ c[V14_MODE] + c[V14_CAPACITY];
+				+ c[V14_MODE] + c[V14_CAPACITY] + c[V14_SEPARATE_AO];
 			line = "Vertex paths, last " + seconds + " s, per frame (" + f + " frames):"
 				+ " per-element BufferBuilder path entity=" + perFrame(c[SLOW_ENTITY], f)
 				+ " text=" + perFrame(c[SLOW_TEXT], f)
@@ -238,7 +246,7 @@ public final class VertexPathStats {
 		List<String[]> rows = new java.util.ArrayList<>();
 		if (f > 0) {
 			long v14Entity = c[V14_CANDIDATE] + c[V14_TEXT_BUILDER] + c[V14_LAYOUT] + c[V14_DEFAULT_COLOR] + c[V14_MID_VERTEX]
-				+ c[V14_MODE] + c[V14_CAPACITY];
+				+ c[V14_MODE] + c[V14_CAPACITY] + c[V14_SEPARATE_AO];
 			rows.add(new String[] {"vertices per frame", "", ""});
 			rows.add(new String[] {"  slow entity / text", perFrame(c[SLOW_ENTITY], f), perFrame(c[SLOW_TEXT], f)});
 			rows.add(new String[] {"  slow terrain / polygons", perFrame(c[SLOW_TERRAIN], f), perFrame(c[POLY_QUAD] + c[POLY_TRI], f)});

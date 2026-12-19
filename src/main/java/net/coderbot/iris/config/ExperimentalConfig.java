@@ -38,6 +38,7 @@ public final class ExperimentalConfig {
 	public static boolean noSortWithoutShaders;
 	// Vertex writing (batch 2)
 	public static boolean fastExtendedAttributes;
+	public static boolean fastEntityVertex;
 	// Vertex writing (batch 2): ExtendedVertexLayout.PATH_* bits of the enabled fast paths
 	public static int vertexPathMask;
 	// Timing
@@ -190,6 +191,10 @@ public final class ExperimentalConfig {
 			"When a vertex ends, writes the attributes shaders add (entity IDs, mid-texture coordinate, tangent, mid-block) with direct stores at precomputed offsets instead of one call per attribute. Only for buffers in exactly Iris's own formats; anything else keeps the old path.",
 			"Less CPU per vertex on Iris's per-element path (modded block entities, text, gear).", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check before trusting it.",
 			NOW, false, OFF_ON, ZERO_ONE, 0));
+		o.add(new Option("fastEntityVertex", GROUP_VERTEX, "Whole entity vertex writer",
+			"Writes a whole entity vertex (position, colour, UV, overlay, light, normal and the shader attributes) with direct memory stores when a renderer hands it over in one call, as most modded renderers (GeckoLib-style models, block entities, worn gear, Touhou maids) do. Only for buffers in exactly Iris's 56-byte entity format; anything else keeps the old path.",
+			"Less CPU per vertex for modded entities and block entities that Embeddium does not cover.", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check before trusting it.",
+			NOW, false, OFF_ON, ZERO_ONE, 0));
 		o.add(new Option("timingOverlay", GROUP_TIMING, "Timing overlay",
 			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second, plus average FPS and the 1% low. Frames with a menu open are not counted.",
 			"Measure each option's effect.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
@@ -294,7 +299,9 @@ public final class ExperimentalConfig {
 		timingOverlay = on("timingOverlay");
 		timingLogSeconds = get("timingLogSeconds").value();
 		fastExtendedAttributes = on("fastExtendedAttributes");
-		vertexPathMask = (fastExtendedAttributes ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES : 0);
+		fastEntityVertex = on("fastEntityVertex");
+		vertexPathMask = (fastExtendedAttributes ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES : 0)
+			| (fastEntityVertex ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_WHOLE_ENTITY_VERTEX : 0);
 		vertexSelfCheck = on("vertexSelfCheck");
 		net.coderbot.iris.vertices.VertexSelfCheck.setEnabled(vertexSelfCheck);
 	}

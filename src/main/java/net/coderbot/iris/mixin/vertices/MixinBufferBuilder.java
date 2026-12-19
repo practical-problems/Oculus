@@ -20,11 +20,13 @@ import net.coderbot.iris.vertices.ExtendedVertexLayout;
 import net.coderbot.iris.vertices.ExtendingBufferBuilder;
 import net.coderbot.iris.vertices.IrisVertexFormats;
 import net.coderbot.iris.vertices.NormalHelper;
+import net.coderbot.iris.vertices.SeparateAoState;
 import net.coderbot.iris.vertices.VertexPathControl;
 import net.coderbot.iris.vertices.VertexPathStats;
 import net.coderbot.iris.vertices.VertexSelfCheck;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.system.MemoryUtil;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -91,6 +93,10 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	@Unique
 	private boolean iris$wholeVertexRecorded;
 
+	/** Item 17 finished the vertex (including Iris's part) before calling endVertex(); Iris's endVertex hook skips it. */
+	@Unique
+	private boolean iris$skipEndVertexHook;
+
 	@Shadow
 	private boolean fastFormat;
 
@@ -150,6 +156,7 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 
 		iris$layout = null;
 		iris$wholeVertexRecorded = false;
+		iris$skipEndVertexHook = false;
 		if (iris$recorder != null) {
 			iris$recorder.reset();
 		}
@@ -172,19 +179,82 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 	}
 
 	/**
-	 * Batch 2 entry for whole vertices. With every developer option off this only reads two static flags. Classifies
-	 * the call for the vertex path counters and records it for the vertex self-check; the vanilla method then runs.
+	 * Batch 2 entry for whole vertices. With every option off this only reads static flags and the vanilla method runs.
+	 * Classifies the call for the vertex path counters, records it for the vertex self-check, and with item 17 on
+	 * writes the whole vertex itself and cancels the vanilla method.
 	 */
-	@Inject(method = "vertex(FFFFFFFFFIIFFF)V", at = @At("HEAD"))
+	@Inject(method = "vertex(FFFFFFFFFIIFFF)V", at = @At("HEAD"), cancellable = true)
 	private void iris$onWholeVertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
 									int overlay, int light, float normalX, float normalY, float normalZ, CallbackInfo ci) {
 		if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
-			VertexPathStats.vertexCall(iris$vertexPathKind(), this.format, this.mode, this.defaultColorSet, this.elementIndex,
-				this.nextElementByte, this.buffer.capacity());
+			VertexPathStats.vertexCall(iris$classifyWholeVertex());
 		}
 		if (VertexSelfCheck.active && extending) {
 			iris$recordWholeVertex(x, y, z, red, green, blue, alpha, u, v, overlay, light, normalX, normalY, normalZ);
 		}
+		if ((iris$effectivePathMask() & ExtendedVertexLayout.PATH_WHOLE_ENTITY_VERTEX) != 0
+			&& iris$writeWholeEntityVertex(x, y, z, red, green, blue, alpha, u, v, overlay, light, normalX, normalY, normalZ)) {
+			ci.cancel();
+		}
+	}
+
+	/** Which VertexPathStats.V14_* case this call is; V14_CANDIDATE means item 17 may write it. Reads state only. */
+	@Unique
+	private int iris$classifyWholeVertex() {
+		return VertexPathStats.classify(iris$vertexPathKind(), this.format, this.mode, this.defaultColorSet, this.elementIndex,
+			this.nextElementByte, this.buffer.capacity(), ((SeparateAoState) (Object) this).iris$separateAoPending());
+	}
+
+	/**
+	 * Item 17 (after Emberlens's MixinBufferBuilder_FastEntityVertex): writes a whole 56-byte Iris entity vertex with
+	 * direct memory stores. Only for a builder Iris widened from NEW_ENTITY to exactly IrisVertexFormats.ENTITY, at the
+	 * start of a vertex, without a default colour or pending separate-AO alpha, in QUADS/TRIANGLES, with room for the
+	 * vertex, on a little-endian machine (VertexPathStats.classify). Writes the same bytes as vanilla's element calls
+	 * plus Iris's endVertex hook (the normal's padding byte and the trailing padding stay untouched, as there), finishes
+	 * the polygon at the same point, then runs endVertex() for vanilla and other mods with Iris's hook skipped.
+	 */
+	@Unique
+	private boolean iris$writeWholeEntityVertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v,
+												int overlay, int light, float normalX, float normalY, float normalZ) {
+		if (iris$classifyWholeVertex() != VertexPathStats.V14_CANDIDATE) {
+			return false;
+		}
+		long vertex = MemoryUtil.memAddress(this.buffer, 0) + this.nextElementByte;
+		MemoryUtil.memPutFloat(vertex, x);
+		MemoryUtil.memPutFloat(vertex + 4, y);
+		MemoryUtil.memPutFloat(vertex + 8, z);
+		MemoryUtil.memPutInt(vertex + 12, ((int) (red * 255.0F) & 0xFF) | ((int) (green * 255.0F) & 0xFF) << 8
+			| ((int) (blue * 255.0F) & 0xFF) << 16 | ((int) (alpha * 255.0F) & 0xFF) << 24);
+		MemoryUtil.memPutFloat(vertex + 16, u);
+		MemoryUtil.memPutFloat(vertex + 20, v);
+		MemoryUtil.memPutInt(vertex + 24, overlay);
+		MemoryUtil.memPutInt(vertex + 28, light);
+		MemoryUtil.memPutByte(vertex + 32, BufferVertexConsumer.normalIntValue(normalX));
+		MemoryUtil.memPutByte(vertex + 33, BufferVertexConsumer.normalIntValue(normalY));
+		MemoryUtil.memPutByte(vertex + 34, BufferVertexConsumer.normalIntValue(normalZ));
+		CapturedRenderingState state = CapturedRenderingState.INSTANCE;
+		MemoryUtil.memPutShort(vertex + 36, (short) state.getCurrentRenderedEntity());
+		MemoryUtil.memPutShort(vertex + 38, (short) state.getCurrentRenderedBlockEntity());
+		MemoryUtil.memPutShort(vertex + 40, (short) state.getCurrentRenderedItem());
+		MemoryUtil.memPutLong(vertex + 42, 0L);
+		MemoryUtil.memPutInt(vertex + 50, 0);
+		this.nextElementByte += 56;
+		iris$wholeVertexRecorded = false; // Iris's endVertex hook (which consumes this flag) is skipped below
+
+		vertexCount++;
+		if (mode == VertexFormat.Mode.QUADS && vertexCount == 4 || mode == VertexFormat.Mode.TRIANGLES && vertexCount == 3) {
+			if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+				VertexPathStats.add(vertexCount == 4 ? VertexPathStats.POLY_QUAD : VertexPathStats.POLY_TRI);
+			}
+			fillExtendedData(vertexCount);
+		}
+		if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+			VertexPathStats.add(VertexPathStats.FAST17);
+		}
+
+		iris$skipEndVertexHook = true;
+		this.endVertex();
+		return true;
 	}
 
 	@Unique
@@ -265,6 +335,7 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 		vertexCount = 0;
 		iris$layout = null;
 		iris$wholeVertexRecorded = false;
+		iris$skipEndVertexHook = false;
 		if (iris$recorder != null) {
 			iris$recorder.reset();
 		}
@@ -282,6 +353,11 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 
 	@Inject(method = "endVertex", at = @At("HEAD"))
 	private void iris$beforeNext(CallbackInfo ci) {
+		if (iris$skipEndVertexHook) {
+			iris$skipEndVertexHook = false;
+			return;
+		}
+
 		if (!extending) {
 			return;
 		}
