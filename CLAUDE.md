@@ -37,8 +37,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   (village), neutral elsewhere, no visual cost. Pass timing tool with FPS/1% low and a "Timing config:" line per setup.
 - Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`): startup clean, shader toggles inside a world no longer crash.
   2026-12-19: toggle retest with `c5b047d` **passed** (shaders off -> on x3, then Photon -> Bliss: no warning, no errors,
-  contraptions like a fresh start). **Remaining tests** (user's plan): (2) Run A: launch with shaders off at the title screen, join, wait,
-  switch Photon on (the original crash case); (3) Run C: FPS vs the standalone mod at the same spot, separate launches.
+  contraptions like a fresh start); Run A (fresh launch with shaders off, then Bliss, then Photon: the original crash case)
+  **passed**. **Remaining test**: Run C: FPS vs the standalone mod at the same spot, separate launches. Log noise: two
+  `MixinFormats` "@Final field ... should be final" warnings (upstream format replacement via shadow initializers; leave as is).
   Pass = no crash AND contraptions look like a fresh start AND no warning. If the warning shows, find the path first; no
   self-repair reload (user decision; if ever: one deferred reload per pipeline transition, guarded).
   `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
