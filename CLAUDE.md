@@ -35,10 +35,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   or edit releases). Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix; alone not worth a bump).
 - Dev 1.1.0b1: Experimental page with batch 1 (13 Emberlens toggles) **tested and done**: small CPU gain where CPU-bound
   (village), neutral elsewhere, no visual cost. Pass timing tool with FPS/1% low and a "Timing config:" line per setup.
-- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`), half tested 2026-12-04: startup clean, shader toggles inside a
-  world no longer crash, visuals match; one safety-net warning (begin-before-prepare lag) fixed in `c5b047d`, untested.
-  **Next tests** (user's plan): (1) retest at the hose-pulley spot: shaders off -> on x3, then Photon -> Bliss, expect no
-  "Flywheel compat: a block model was built ..." warning; (2) Run A: launch with shaders off at the title screen, join, wait,
+- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`): startup clean, shader toggles inside a world no longer crash.
+  2026-12-19: toggle retest with `c5b047d` **passed** (shaders off -> on x3, then Photon -> Bliss: no warning, no errors,
+  contraptions like a fresh start). **Remaining tests** (user's plan): (2) Run A: launch with shaders off at the title screen, join, wait,
   switch Photon on (the original crash case); (3) Run C: FPS vs the standalone mod at the same spot, separate launches.
   Pass = no crash AND contraptions look like a fresh start AND no warning. If the warning shows, find the path first; no
   self-repair reload (user decision; if ever: one deferred reload per pipeline transition, guarded).
