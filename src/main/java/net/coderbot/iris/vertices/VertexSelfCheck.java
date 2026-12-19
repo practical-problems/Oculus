@@ -494,7 +494,10 @@ public final class VertexSelfCheck {
 
 	/** Item 18 (raw polygon reads) found a read outside the polygon or the buffer while the check is on. */
 	public static void rawReadOutOfBounds(String detail) {
-		LOGGER.warn("Vertex self-check MISMATCH, raw polygon read out of bounds: " + detail + ". Check switched off.");
+		if (!active) {
+			return; // already reported (the rest of that polygon's reads would repeat it)
+		}
+		LOGGER.warn("Vertex self-check MISMATCH, raw polygon read (item 18): " + detail + ". Check switched off; turn the option off and on to re-arm.");
 		stop();
 	}
 

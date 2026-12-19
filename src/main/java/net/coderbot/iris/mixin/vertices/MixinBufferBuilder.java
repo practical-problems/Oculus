@@ -474,7 +474,18 @@ public abstract class MixinBufferBuilder extends DefaultedVertexConsumer impleme
 
 		int stride = format.getVertexSize();
 
-		polygon.setup(buffer, nextElementByte, stride, vertexAmount);
+		// Item 18 (Experimental page > Raw polygon reads): same values, read straight from memory. Only for exactly the
+		// Iris format of this builder's layout, whose position and UV0 sit at 0 and 16.
+		ExtendedVertexLayout layout = iris$layout;
+		if ((iris$effectivePathMask() & ExtendedVertexLayout.PATH_RAW_POLYGON_READS) != 0 && layout != null && layout.valid
+			&& layout.polygonReadsOk && format == layout.format && stride == layout.vertexSize) {
+			polygon.setupRaw(buffer, nextElementByte, stride, vertexAmount);
+			if (VertexPathStats.ENABLED && !VertexSelfCheck.replaying) {
+				VertexPathStats.add(VertexPathStats.FAST18);
+			}
+		} else {
+			polygon.setup(buffer, nextElementByte, stride, vertexAmount);
+		}
 
 		float midU = 0;
 		float midV = 0;

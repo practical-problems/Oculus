@@ -39,6 +39,7 @@ public final class ExperimentalConfig {
 	// Vertex writing (batch 2)
 	public static boolean fastExtendedAttributes;
 	public static boolean fastEntityVertex;
+	public static boolean rawPolygonReads;
 	// Vertex writing (batch 2): ExtendedVertexLayout.PATH_* bits of the enabled fast paths
 	public static int vertexPathMask;
 	// Timing
@@ -195,6 +196,10 @@ public final class ExperimentalConfig {
 			"Writes a whole entity vertex (position, colour, UV, overlay, light, normal and the shader attributes) with direct memory stores when a renderer hands it over in one call, as most modded renderers (GeckoLib-style models, block entities, worn gear, Touhou maids) do. Only for buffers in exactly Iris's 56-byte entity format; anything else keeps the old path.",
 			"Less CPU per vertex for modded entities and block entities that Embeddium does not cover.", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check before trusting it.",
 			NOW, false, OFF_ON, ZERO_ONE, 0));
+		o.add(new Option("rawPolygonReads", GROUP_VERTEX, "Raw polygon reads",
+			"When Iris finishes a quad or triangle on its per-element path, reads the corners' positions and texture coordinates straight from memory (no bounds-checked buffer calls) to compute the mid-texture coordinate, normal and tangent. Only for buffers in exactly Iris's own formats.",
+			"Slightly less CPU per polygon on Iris's per-element path.", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check, which also bounds-checks every raw read.",
+			NOW, false, OFF_ON, ZERO_ONE, 0));
 		o.add(new Option("timingOverlay", GROUP_TIMING, "Timing overlay",
 			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second, plus average FPS and the 1% low. Frames with a menu open are not counted.",
 			"Measure each option's effect.", Risk.LOW, "Costs a few GPU timestamp queries while on.",
@@ -300,8 +305,10 @@ public final class ExperimentalConfig {
 		timingLogSeconds = get("timingLogSeconds").value();
 		fastExtendedAttributes = on("fastExtendedAttributes");
 		fastEntityVertex = on("fastEntityVertex");
+		rawPolygonReads = on("rawPolygonReads");
 		vertexPathMask = (fastExtendedAttributes ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES : 0)
-			| (fastEntityVertex ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_WHOLE_ENTITY_VERTEX : 0);
+			| (fastEntityVertex ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_WHOLE_ENTITY_VERTEX : 0)
+			| (rawPolygonReads ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_RAW_POLYGON_READS : 0);
 		vertexSelfCheck = on("vertexSelfCheck");
 		net.coderbot.iris.vertices.VertexSelfCheck.setEnabled(vertexSelfCheck);
 	}
