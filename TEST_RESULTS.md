@@ -172,5 +172,13 @@ log 10 s with the overlay off, "Vertex path stats" on (restart). Counts are vert
 | Consistency | Pass: per-element vertices = 4 x finished quads in both scenes (6102 / 1525, 2812 / 703); counts identical in every window of a fixed view; windows with a menu open count only gameplay frames |
 | Stats on vs off (restart), Photon, same view via F3+C, F1 screenshots | Pass: geometry identical (pixel diff only on edges = Photon's AA jitter). The floor near a lava jar was brighter in one shot: stale block light (a lighting-engine update issue, fixed in game by placing and breaking a torch next to it); terrain is drawn by Embeddium's chunk meshes, which the counters do not touch |
 
-Not measured: FPS with the counters on (they add CPU work; the timing numbers of these runs are not comparable to others). Still to
-profile before deciding on 16-18: a GeckoLib / modded-entity scene.
+| Photon, open grassland, fixed view (F3+C), scene frozen: player gear on vs off | With armor, backpack and Curios worn: per-element entity 2308 (2260 via `vertex(14 args)`, all candidates), Embeddium entity 1672, world CPU 2.43-2.46 ms (shadow 0.96-0.98). Gear off: per-element entity 0, Embeddium entity 852, world CPU 2.13-2.15 ms (shadow 0.58). The constant 2308 seen in the village too was the player's own gear, mostly drawn in the shadow pass. Terrain 32 stays (held block). GPU-bound (about 203 FPS either way) |
+| Same view, gear off, + 4 Touhou Little Maid maids (NoAI) | Per-element entity 0 -> 7886-7890, **all via `vertex(14 args)`, all fast-path candidates**; Embeddium entity unchanged (852): the maid renderer bypasses Embeddium entirely. About 1970 vertices per maid per frame (both passes). World CPU 2.13-2.15 -> 3.14-3.22 ms (shadow +0.49, gbuffers_opaque +0.47): the four maids cost about 1 ms of CPU per frame in total (all of their rendering, not only vertex writing). Speech bubbles add a few glyph-fallback vertices |
+
+Summary for the batch 2 decision: every `vertex(14 args)` call seen in four scenes was a fast-path candidate (no declines). The
+per-element path carries the modded renderers Embeddium cannot reach: Create block entities (about a third of the widened vertices at
+the Create spot), worn modded gear, Touhou maids (all of their vertices), and all world text. Vanilla-style mobs are already on
+Embeddium's writer. Upper bound of the cost: about 0.1-0.13 us per per-element vertex including all other per-entity work (gear
+-0.3 ms for ~2300 vertices; maids +1 ms for ~7900). How much a fast path would save of that is unknown until it exists.
+
+Not measured: FPS with the counters on (they add CPU work; the timing numbers of these runs are not comparable to others).
