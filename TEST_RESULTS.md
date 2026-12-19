@@ -182,3 +182,19 @@ Embeddium's writer. Upper bound of the cost: about 0.1-0.13 us per per-element v
 -0.3 ms for ~2300 vertices; maids +1 ms for ~7900). How much a fast path would save of that is unknown until it exists.
 
 Not measured: FPS with the counters on (they add CPU work; the timing numbers of these runs are not comparable to others).
+
+## 2026-12-19: dev 1.1.0b2, batch 2 items 16-18 + vertex self-check, offline check (sandbox)
+
+Not an in-game test. A 1.19.2 BufferBuilder stand-in (vanilla element/vertex logic, Embeddium 0.3.18.1 `nextElement` table) with
+our real `MixinBufferBuilder` merged in and the real Iris classes (`ExtendedVertexLayout`, `VertexSelfCheck`, `NormalHelper`,
+`BufferBuilderPolygonView`, ...). Random scene per round: entity quads/triangles from `vertex(14 args)` and from element calls,
+text (element calls and whole vertices), terrain (both), separate-AO pending, a 96-byte starting buffer (growth), some batches
+appended without `discard()`; NaN and out-of-range normals and colours. 200 rounds, 9898 polygons.
+
+| Paths tested vs old path | Result |
+|---|---|
+| none (old vs old; replay vs live) | Pass: no mismatch; layouts terrain/entity/text valid |
+| 16, 17, 18 alone; 16+17, 16+18, 17+18, 16+17+18 | Pass: no mismatch in any combination. Taken: 16 on 23257 vertices (declined 1976 = whole vertices on text builders, old path by design), 17 on 11559 (declined 1980 with separate AO pending), 18 on 9898 polygons; 782460 raw reads bounds- and value-checked |
+| Planted bugs | Reported: 16 item ID off (field iris_Entity+4, byte 40), 17 NaN normal in a triangle (byte 34), 18 triangle read one vertex too far (raw vs ByteBuffer value) |
+
+Next: compile, then the same checks in game, then benchmarks.

@@ -43,11 +43,15 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   warning ever shows, find the path first; no self-repair reload (user decision; if ever: one deferred reload per pipeline
   transition, guarded).
   `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
-- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** User order (2026-12-19): counters first, no fast path yet. "Vertex path stats"
-  (Experimental page > Timing, dev-only, off by default, needs a restart; counting mixins only applied when on) **validated
-  2026-12-19**: Create spot ~1/3 of widened vertices per element (all `vertex(14 args)` calls fast-path candidates), village ~6%
-  (Embeddium already writes the mobs), all world text per element. **Next**: profile a GeckoLib / modded-entity scene, then decide
-  on 16-18. Scene freeze commands: gamerules + `abtest` NoAI (see Test world below), `randomTickSpeed 0`, `doMobSpawning false`. Findings from Embeddium
+- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** "Vertex path stats" (Experimental page > Timing, dev-only, off by default,
+  needs a restart) **validated 2026-12-19**: Create spot ~1/3 of widened vertices per element, village ~6%, Touhou maids 100%,
+  worn gear ~2300/frame, all world text per element; every `vertex(14 args)` call a fast-path candidate. Then (user decision)
+  **implemented 2026-12-19**: Vertex self-check `f9fd38ed`, item 16 `1ae4d7fa`, item 17 `4403b3df`, item 18 `4d37fcbc`; each its
+  own option (group "Vertex writing (batch 2, testing)"), off by default; offline harness clean for all 8 combinations. **Next
+  (user plan)**: compile; in game, self-check with everything off (old vs old), then each item alone, then all three together
+  (Photon village, Create spot, Touhou maids; self-check summary lines must show no MISMATCH); then benchmark each option and the
+  combination in those three scenes (self-check and stats off, cool start, alternating off/on). Nothing goes to main until
+  correctness and the gain are established. Text-rendering fix: separate, later. Scene freeze commands: gamerules + `abtest` NoAI (see Test world below), `randomTickSpeed 0`, `doMobSpawning false`. Findings from Embeddium
   0.3.18.1's source and the full requirements (exact-format guard, self-check incl. padding rule, counters) in
   `BACKPORT_CANDIDATES.md`.
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
@@ -88,6 +92,10 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   (Flywheel loaded, `irisflw` absent, no `-Dspectacles.flywheel=false`). Flywheel is `modCompileOnly files(...)`:
   build.gradle extracts it from `libs/create-1.19.2-*.jar` (Create bundles it; no Maven has 0.6.9+ for 1.19.2, tterrag 404s)
   into `libs/flywheel-forge-1.19.2.jar`; CI downloads Create 1.19.2-0.5.1.i from Modrinth (SHA-512 from Modrinth's API).
+- Dev only, batch 2: `vertices/ExtendedVertexLayout` (layouts + PATH_* bits), `VertexSelfCheck` (recorder/replay/compare),
+  `VertexPathControl` (builder state for the self-check), `SeparateAoState`; fast paths in `MixinBufferBuilder`
+  (`iris$finishAttributesDirect` = 16, `iris$writeWholeEntityVertex` = 17) and `BufferBuilderPolygonView.setupRaw` (18).
+  Embeddium overwrites `BufferBuilder.nextElement` and keeps private element state: never set element state directly.
 - Dev only: `vertices/VertexPathStats` + `VertexPathSource` (vertex path counters; `MixinBufferBuilder` implements the source and
   counts in its `endVertex` hook; our Embeddium writers count too), gated mixins in `mixin/vertexstats` (`vertex(14 args)` hook,
   Embeddium fallback writers) via `VertexPathStatsMixinPlugin` and `mixins.oculus.vertexstats.json`.

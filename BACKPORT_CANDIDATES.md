@@ -1,7 +1,7 @@
 # Backport candidates (non-DH)
 
 Changes from other Oculus forks that could be ported to this tree. Only changes that work with stock
-Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are batch 2, started 2026-12-19 on dev (1.1.0b2) with the vertex path counters only: measure first, then decide whether the fast paths are worth it (status below the batch 2 requirements); 20 (with 21 folded in) was dropped 2026-11-24.
+Embeddium/Rubidium are listed. Items 1-13, 15 and 22 are ported (batch 1, 2026-11-23; tested in game and done 2026-12-04, results in `TEST_RESULTS.md`); 16-18 are batch 2 on dev (1.1.0b2): counters validated, then the self-check and all three items implemented 2026-12-19 (user decision after the counts), each its own option, off by default, checked offline; in-game self-check and benchmarks next (status below the batch 2 requirements); 20 (with 21 folded in) was dropped 2026-11-24.
 
 Source so far: [Emberlens](https://github.com/shuttheirprayer/Emberlens) (1.20.1 fork of Oculus 1.8.x,
 LGPL-3.0 like this repo; port with credit). Read 2026-11-23 at `44ebaaff9`. Each entry was checked
@@ -58,9 +58,9 @@ the sign), and all callers, including other mods' writers, only see the packed r
 
 | # | Change | Emberlens commit | Our file(s) | Notes | Status |
 |---|---|---|---|---|---|
-| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | todo (batch 2: decide after the vertex path counters) |
-| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | todo (batch 2: decide after the vertex path counters) |
-| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | todo (batch 2: decide after the vertex path counters) |
+| 16 | Extended vertex writing: precomputed offsets per format (`ExtendedVertexLayout`), one hook at the end of each vertex with direct buffer writes instead of `putShort`/`nextElement` chains | part of `70d2cc4a9` | `iris/mixin/vertices/MixinBufferBuilder.java` (+ new `ExtendedVertexLayout`) | The biggest CPU win for entities. Our 1.19.2 mixin differs a little (UV1 injection), so it needs adapting, not copying. Test entities, text/glyphs, terrain fallback, MekaSuit | ported `1ae4d7fa` (option "Direct extended attributes", off by default); offline self-check clean; in-game test next |
+| 17 | Fast path that writes a whole 56-byte entity vertex with `MemoryUtil` stores | `44ebaaff9` | new `MixinBufferBuilder_FastEntityVertex` | Depends on 16. Guarded by a layout check | ported `4403b3df` (option "Whole entity vertex writer", off by default); offline self-check clean; in-game test next |
+| 18 | `BufferBuilderPolygonView` reads through raw addresses | `44ebaaff9` | `iris/vertices/BufferBuilderPolygonView.java` | Small; fits with 16 | ported `4d37fcbc` (option "Raw polygon reads", off by default); offline self-check clean; in-game test next |
 | 19 | Chunk meshing hooks: `@ModifyExpressionValue`/`@Local` instead of `@Inject` + `LocalCapture` (no callback object per block) | `c386e5ea5` | `iris/compat/sodium/mixin/block_id/MixinChunkRenderRebuildTask.java` | Needs MixinExtras, which this tree does not bundle (would need jar-in-jar). Our 1.19.2 Embeddium meshing code also differs | todo |
 
 > Requirements for 16-18 (user, 2026-11-23): Oculus Flywheel Compat writes and reads its own unsafe 52-byte vertex format (`ExtendedBlockWriterUnsafe`, `IrisBlockVertexListUnsafe`) while shaders are on. `ExtendedVertexLayout` (16) and the 56-byte fast entity vertex path (17) must only engage when the BufferBuilder's current `VertexFormat` is exactly the Iris format they were built for (identity check, plus stride and element layout), fall back to the stock path for anything else, and never touch buffers or formats Flywheel owns. Test them together with Flywheel Compat near Create contraptions (moving and static, shaders on), with the options on and off, and watch for vertex corruption or an EXCEPTION_ACCESS_VIOLATION like the known shader-toggle crash.
@@ -121,6 +121,45 @@ all world text goes per element (expect `fallback glyphs` > 0 and `Embeddium tex
 swap `GLYPHS` on entity builders to the entity writer (it writes the same overlay 0/10 and computes the face normal like the slow
 path); needs the self-check style comparison first. Mods that call `vertex(14 args)` themselves (GeckoLib 3, many block entity
 renderers) also take the per-element path.
+
+**Batch 2 implementation (2026-12-19, dev, after the counts: user decision to do 16, 17 and 18).** Four commits, each option its
+own toggle on the Experimental page (new group "Vertex writing (batch 2, testing)"), off by default, not part of "Enable safe
+optimizations"; the old code is unchanged in the fallback branches. The text-rendering fix stays separate (not done).
+- `f9fd38ed` **Vertex self-check** (Timing > "Vertex self-check", dev, applies at once). Records each polygon an Iris-extended
+  builder finishes on the render thread (per vertex: the `vertex(14 args)` arguments, or the element bytes written before Iris's
+  endVertex hook; plus entity/block-entity/item IDs and terrain block/render type/local position), replays it once per frame into
+  two zero-filled scratch builders (old path vs the enabled paths) and compares after every vertex (nextElementByte, elementIndex
+  and element, BufferBuilder vertex count, Iris polygon counter, extending/injectNormalAndUV1, capacity) and per polygon (every
+  byte, so mid-UV, normal and tangent too). The live bytes are compared with the replay that used the live paths (with everything
+  off: old vs old, which validates the recorder); only padding bytes are skipped there, because the old path leaves them as stale
+  memory and PADDING elements are never bound as attributes (`VertexFormatElement.Usage.PADDING` sets up nothing), so no shader
+  reads them. Scratch-vs-scratch comparisons include padding. First mismatch: logged (format, vertex, field, both values), check
+  stops. Summary every 10 s. Plumbing: `ExtendedVertexLayout` (TERRAIN/ENTITY/TEXT, validated against the offsets the old code
+  hardcodes), per-builder path mask (-1 = Experimental page), one `vertex(14 args)` hook in `MixinBufferBuilder` (also the stats
+  classification; the separate stats mixin for it is gone).
+- `1ae4d7fa` **Item 16** "Direct extended attributes": Iris's attributes written with direct stores at layout offsets in the
+  endVertex hook. **The nextElement() calls stay (same count)**: Embeddium 0.3.18.1 overwrites `nextElement` and keeps a private
+  copy of the current element (`fast_advance`), so setting elementIndex/currentElement/nextElementByte directly would desync it.
+  Declines unless exact layout format and the expected pending element (e.g. whole vertices on a text builder end on a different
+  element: old path).
+- `4403b3df` **Item 17** "Whole entity vertex writer": `vertex(14 args)` on an Iris entity builder (exact `IrisVertexFormats.ENTITY`,
+  56-byte layout, little-endian, no default colour, `elementIndex == 0`, QUADS/TRIANGLES, capacity) written with `MemoryUtil`
+  stores; same bytes as the element calls + Iris's hook, padding untouched as there; polygon finished at the same point; then
+  `endVertex()` runs (vanilla + other mods) with Iris's hook skipped. Also declines while `MixinBufferBuilder_SeparateAo` has a
+  separate-AO alpha pending (new `SeparateAoState`), so the order of the two `vertex(14 args)` hooks never matters (note: with
+  Embeddium, Iris's `MixinBufferBuilder_IntrinsicSeparateAo` overwrites `putBulkData`, so that alpha is normally never pending).
+  Cancelling skips other mods' later HEAD hooks on `vertex(14 args)`, as in Emberlens; the self-check would show any effect on bytes.
+- `4d37fcbc` **Item 18** "Raw polygon reads": `BufferBuilderPolygonView.setupRaw` (raw loads at base + stride * index + offset) for
+  exactly the layout's format with position at 0 and UV0 at 16. Self-check on (render thread): every raw read checked for index,
+  attribute offset, address inside the polygon (bounds from the old indexing, not from the raw base) and the buffer, and value
+  equal to the ByteBuffer read.
+- Counters: "fast paths taken" (16 and its declines, 17 and the separate-AO declines, 18 polygons) in the vertex path stats line.
+- Offline check (sandbox; no Minecraft jars): a 1.19.2 BufferBuilder stand-in with Embeddium's nextElement table, our
+  `MixinBufferBuilder` merged into it mechanically, the real Iris classes. Random polygons (terrain, entity, text; whole-vertex
+  and element input; quads and triangles; NaN/out-of-range normals and colours; buffer growth; batches without discard; text
+  builders given whole vertices; separate AO pending): all 8 option combinations vs the old path, 9898 polygons each, no
+  mismatch; planted bugs in 16, 17 and 18 were each reported at the right field. The stand-in is not committed (it re-implements
+  Minecraft code from memory); the in-game self-check is the real test.
 
 ## Optional features
 
