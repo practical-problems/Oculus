@@ -94,7 +94,7 @@ the sign), and all callers, including other mods' writers, only see the packed r
 > confirming they are not consumed downstream (the old path leaves the padding bytes as they were in memory, Emberlens's fast
 > path writes zeros there). No fast path until that decision.
 
-**Batch 2 status (2026-12-19): vertex path counters on dev (1.1.0b2), untested in game.** Experimental page > Timing >
+**Batch 2 status (2026-12-19): vertex path counters on dev (1.1.0b2), validated in game the same day** (results in `TEST_RESULTS.md`: Create spot about a third of the widened vertices per element, all `vertex(14 args)` calls fast-path candidates; village about 6%, world text entirely per element; next: a GeckoLib / modded-entity scene, then the decision). Experimental page > Timing >
 "Vertex path stats" (`vertexPathStats`, off by default, applies after a restart; `-Dspectacles.vertexPathStats=true` also
 works). `VertexPathStatsMixinPlugin` reads it at startup: off = the counting mixins (`mixins.oculus.vertexstats.json`) are not
 applied and `VertexPathStats.ENABLED` (a static final from a system property the plugin sets) is false, so the guarded calls in

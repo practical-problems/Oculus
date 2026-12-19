@@ -43,10 +43,11 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   warning ever shows, find the path first; no self-repair reload (user decision; if ever: one deferred reload per pipeline
   transition, guarded).
   `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
-- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** User order (2026-12-19): counters first, no fast path yet. Done in code,
-  untested: "Vertex path stats" (Experimental page > Timing, dev-only, off by default, needs a restart; counting mixins only
-  applied when on). **Next**: validate the counters in game (shaders off = no extended counts; Photon; screenshots identical with
-  it on/off), then profile the Photon village and modded-entity/GeckoLib scenes, then decide on 16-18. Findings from Embeddium
+- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** User order (2026-12-19): counters first, no fast path yet. "Vertex path stats"
+  (Experimental page > Timing, dev-only, off by default, needs a restart; counting mixins only applied when on) **validated
+  2026-12-19**: Create spot ~1/3 of widened vertices per element (all `vertex(14 args)` calls fast-path candidates), village ~6%
+  (Embeddium already writes the mobs), all world text per element. **Next**: profile a GeckoLib / modded-entity scene, then decide
+  on 16-18. Scene freeze commands: gamerules + `abtest` NoAI (see Test world below), `randomTickSpeed 0`, `doMobSpawning false`. Findings from Embeddium
   0.3.18.1's source and the full requirements (exact-format guard, self-check incl. padding rule, counters) in
   `BACKPORT_CANDIDATES.md`.
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
