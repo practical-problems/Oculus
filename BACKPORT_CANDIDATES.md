@@ -119,10 +119,10 @@ Agreed plan (user, 2026-11-23), with progress:
 1. (Done `f8e6694`.) Port as-is into an optional `compat/flywheel` module, loaded like the DH compat: a mixin plugin applies its mixins only when
    `flywheel` is loaded and the standalone mod `irisflw` is not (conflict guard; log which one is active).
 2. (Done `f8e6694`, from Create's Maven instead of a CI download.) Flywheel 0.6 (Create 0.5.1's) as compile-only, fetched by CI like DH; never committed.
-3. (In progress: in-world toggles and Run A passed 2026-12-19; the FPS comparison remains, plan in the dev CLAUDE.md.) Parity test against the standalone mod: Photon near Create (standalone gave 67-81 -> 90-110 FPS), shadows, clean log.
+3. (Done 2026-12-19: in-world toggles, Run A and the FPS comparison passed; built-in at least as fast as the standalone mod.) Parity test against the standalone mod: Photon near Create (standalone gave 67-81 -> 90-110 FPS), shadows, clean log.
 4. (Done `f59118d`, see status below.) Fix the shader-toggle crash in our copy: buffers remember the vertex format they were built in (or Flywheel models are rebuilt
    when shaders switch) instead of choosing the 52-byte reader/writer live from `isShaderPackInUse()`.
-5. (Next after 3.) Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
+5. (Next.) Only then start the vertex-writing ports (16-18), with both sides of the vertex code in one codebase.
 
 Status (2026-12-04): steps 1 and 2 done on dev (`f8e6694`, now version 1.1.0b1), untested in game. Package
 `net.coderbot.iris.compat.flywheel` (45 files, upstream class names kept), config `mixins.oculus.compat.flywheel.json` with
@@ -142,8 +142,8 @@ shaders off, one warning on a mismatch) and a fix for the program cache keeping 
 separate launches stay attributable (`c113a25`).
 2026-12-19: with `c5b047d` (decide the format at `begin()`), ON -> OFF -> ON three times and then Photon -> Bliss in one
 launch passed: no warning, no errors, contraptions like a fresh start (`TEST_RESULTS.md`). Run A (fresh launch with shaders
-off, then Bliss, then Photon) passed the same way.
-Next: the rest of step 3 (FPS vs the standalone mod). Pass = no crash AND contraptions look the same after toggling as after a fresh start (lighting, shadows, geometry,
+off, then Bliss, then Photon) passed the same way. Run C: about 136 FPS built-in vs 131-133 standalone at the same spot,
+per-pass differences within 0.1 ms. Step 3 is done; next is step 5 (batch 2). Pass criteria used = no crash AND contraptions look the same after toggling as after a fresh start (lighting, shadows, geometry,
 normal maps/material effects) AND no "a block model was built ..." warning. Toggle runs, each from a fresh launch: start OFF -> ON
 (the original crash; most important), start ON -> OFF -> ON, ON -> OFF -> ON repeatedly, ON then Photon -> Bliss. Comparison with the
 standalone mod uses separate launches; `-Dspectacles.flywheel=false` is a diagnostic kill switch only, not an A/B arm. A self-repair

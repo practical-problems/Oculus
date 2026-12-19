@@ -35,13 +35,13 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   or edit releases). Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix; alone not worth a bump).
 - Dev 1.1.0b1: Experimental page with batch 1 (13 Emberlens toggles) **tested and done**: small CPU gain where CPU-bound
   (village), neutral elsewhere, no visual cost. Pass timing tool with FPS/1% low and a "Timing config:" line per setup.
-- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`): startup clean, shader toggles inside a world no longer crash.
-  2026-12-19: toggle retest with `c5b047d` **passed** (shaders off -> on x3, then Photon -> Bliss: no warning, no errors,
-  contraptions like a fresh start); Run A (fresh launch with shaders off, then Bliss, then Photon: the original crash case)
-  **passed**. **Remaining test**: Run C: FPS vs the standalone mod at the same spot, separate launches. Log noise: two
-  `MixinFormats` "@Final field ... should be final" warnings (upstream format replacement via shadow initializers; leave as is).
-  Pass = no crash AND contraptions look like a fresh start AND no warning. If the warning shows, find the path first; no
-  self-repair reload (user decision; if ever: one deferred reload per pipeline transition, guarded).
+- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`), **tested and done 2026-12-19**: in-world toggles (off -> on x3,
+  Photon -> Bliss) and Run A (fresh launch with shaders off, then on: the original crash) pass with no warning and contraptions
+  like a fresh start; Run C: built-in about 136 FPS vs standalone about 131-133 at the same spot (per-pass within 0.1 ms, i.e.
+  at least as fast); the conflict guard steps aside for the standalone jar. Log noise: two `MixinFormats` "@Final field ...
+  should be final" warnings (upstream, the standalone mod prints them too; leave as is). If the "a block model was built ..."
+  warning ever shows, find the path first; no self-repair reload (user decision; if ever: one deferred reload per pipeline
+  transition, guarded).
   `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
 - Then **batch 2: vertex writing (16-18)**. Requirements in `BACKPORT_CANDIDATES.md`: format checks at `begin()` (exact Iris
   layout, never Flywheel's buffers), equivalence self-check (build first, validate old-vs-old), aggregated fast-path counters via
@@ -116,6 +116,9 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   Pick the cells a change can affect (CPU-side options: Photon village first).
 - Repeatable views: note position and facing from F3 and return with `/tp @s <x> <y> <z> <yaw> <pitch>`; copy `latest.log`
   after each launch (the next one overwrites it). The overlay's first window after switching it on is empty; ignore it.
+- Heat (2026-12-19): the laptop reaches its CPU thermal limit (~97 C) after about 8-10 minutes and loses 6-13 FPS. Start each
+  run from a cool idle (below ~60 C), keep the same power mode for all runs (Cooler Boost needs Extreme Performance, which also
+  raises power limits: only for cooling down between runs), FPS limit off, and compare windows from before the heat builds.
 - A/B timing: timing log (overlay off, its text costs FPS when GPU-bound), same spot and view, no mouse movement, alternate
   off/on/off/on and compare averages; one off-then-on pair can show fake gains from drift. Reset to defaults also turns the
   timing log off. Batch 1 options are CPU-side, so compare the CPU column; a light scene is GPU-bound (Bliss composite).
