@@ -49,8 +49,11 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   **implemented 2026-12-19**: Vertex self-check `f9fd38ed`, item 16 `1ae4d7fa`, item 17 `4403b3df`, item 18 `4d37fcbc`; each its
   own option (group "Vertex writing (batch 2, testing)"), off by default; offline harness clean for all 8 combinations. **Next
   (user plan)**: compile; in game, self-check with everything off (old vs old), then each item alone, then all three together
-  (Photon village, Create spot, Touhou maids; self-check summary lines must show no MISMATCH); then benchmark each option and the
-  combination in those three scenes (self-check and stats off, cool start, alternating off/on). Nothing goes to main until
+  (Photon village, Create spot, Touhou maids; self-check summary lines must show no MISMATCH); then benchmark in those three scenes
+  (self-check and stats off, cool start, alternating pairs): off, 16, 17, 18, **17+18** and 16+17+18 (user 2026-12-19: 17+18 vs
+  all three shows whether 16 adds anything once 17 bypasses Iris's endVertex hook for whole vertices; with 17 on, 16 only covers
+  element-written vertices: text, terrain-format chains, Embeddium fallbacks, mods calling elements; a stats-on run's "fast paths
+  taken" shows how many per scene). Nothing goes to main until
   correctness and the gain are established. Text-rendering fix: separate, later. Scene freeze commands: gamerules + `abtest` NoAI (see Test world below), `randomTickSpeed 0`, `doMobSpawning false`. Findings from Embeddium
   0.3.18.1's source and the full requirements (exact-format guard, self-check incl. padding rule, counters) in
   `BACKPORT_CANDIDATES.md`.

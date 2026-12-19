@@ -154,6 +154,9 @@ optimizations"; the old code is unchanged in the fallback branches. The text-ren
   attribute offset, address inside the polygon (bounds from the old indexing, not from the raw base) and the buffer, and value
   equal to the ByteBuffer read.
 - Counters: "fast paths taken" (16 and its declines, 17 and the separate-AO declines, 18 polygons) in the vertex path stats line.
+- Benchmark plan (user, 2026-12-19): Photon village, Create spot, Touhou maids; arms off, 16, 17, 18, 17+18, 16+17+18, as
+  alternating pairs from a cool start with self-check and stats off. 17+18 vs 16+17+18 isolates what 16 adds once 17 is on (17
+  skips Iris's endVertex hook for whole vertices, leaving 16 only the element-written ones).
 - Offline check (sandbox; no Minecraft jars): a 1.19.2 BufferBuilder stand-in with Embeddium's nextElement table, our
   `MixinBufferBuilder` merged into it mechanically, the real Iris classes. Random polygons (terrain, entity, text; whole-vertex
   and element input; quads and triangles; NaN/out-of-range normals and colours; buffer growth; batches without discard; text
