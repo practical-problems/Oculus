@@ -1,7 +1,7 @@
 # Spectacles (Oculus 1.6.9 fork for Forge 1.19.2 + Distant Horizons 3.3.3)
 
 Notes for future sessions. Read this first. Catch up with the QUICK files in `claudeOld/` (latest:
-`CLAUDE-20261204-2313-QUICK.md`, then `CLAUDE-20261129-2213-QUICK.md`); test numbers are in `TEST_RESULTS.md`.
+`CLAUDE-20261219-1438-QUICK.md`, then `CLAUDE-20261204-2313-QUICK.md`); test numbers are in `TEST_RESULTS.md`.
 
 ## What this is
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
@@ -35,28 +35,19 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   or edit releases). Next stable release: cherry-pick `11e0bc1` (RenderTargets depth-id fix; alone not worth a bump).
 - Dev 1.1.0b1: Experimental page with batch 1 (13 Emberlens toggles) **tested and done**: small CPU gain where CPU-bound
   (village), neutral elsewhere, no visual cost. Pass timing tool with FPS/1% low and a "Timing config:" line per setup.
-- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`), **tested and done 2026-12-19**: in-world toggles (off -> on x3,
-  Photon -> Bliss) and Run A (fresh launch with shaders off, then on: the original crash) pass with no warning and contraptions
-  like a fresh start; Run C: built-in about 136 FPS vs standalone about 131-133 at the same spot (per-pass within 0.1 ms, i.e.
-  at least as fast); the conflict guard steps aside for the standalone jar. Log noise: two `MixinFormats` "@Final field ...
-  should be final" warnings (upstream, the standalone mod prints them too; leave as is). If the "a block model was built ..."
-  warning ever shows, find the path first; no self-repair reload (user decision; if ever: one deferred reload per pipeline
-  transition, guarded).
-  `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
-- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** "Vertex path stats" (Experimental page > Timing, dev-only, off by default,
-  needs a restart) **validated 2026-12-19**: Create spot ~1/3 of widened vertices per element, village ~6%, Touhou maids 100%,
-  worn gear ~2300/frame, all world text per element; every `vertex(14 args)` call a fast-path candidate. Then (user decision)
-  **implemented 2026-12-19**: Vertex self-check `f9fd38ed`, item 16 `1ae4d7fa`, item 17 `4403b3df`, item 18 `4d37fcbc`; each its
-  own option (group "Vertex writing (batch 2, testing)"), off by default; offline harness clean for all 8 combinations. **Next
-  (user plan)**: compile; in game, self-check with everything off (old vs old), then each item alone, then all three together
-  (Photon village, Create spot, Touhou maids; self-check summary lines must show no MISMATCH); then benchmark in those three scenes
-  (self-check and stats off, cool start, alternating pairs): off, 16, 17, 18, **17+18** and 16+17+18 (user 2026-12-19: 17+18 vs
-  all three shows whether 16 adds anything once 17 bypasses Iris's endVertex hook for whole vertices; with 17 on, 16 only covers
-  element-written vertices: text, terrain-format chains, Embeddium fallbacks, mods calling elements; a stats-on run's "fast paths
-  taken" shows how many per scene). Nothing goes to main until
-  correctness and the gain are established. Text-rendering fix: separate, later. Scene freeze commands: gamerules + `abtest` NoAI (see Test world below), `randomTickSpeed 0`, `doMobSpawning false`. Findings from Embeddium
-  0.3.18.1's source and the full requirements (exact-format guard, self-check incl. padding rule, counters) in
-  `BACKPORT_CANDIDATES.md`.
+- Dev: **Oculus Flywheel Compat built in** (`compat/flywheel`), **tested and done 2026-12-19** (toggles, start-OFF crash case,
+  at least as fast as the standalone mod). Log noise: two upstream `MixinFormats` "@Final" warnings, leave as is. If "a block model
+  was built ..." ever shows, find the path first; no self-repair reload (if ever: one deferred reload per pipeline transition,
+  guarded). `-Dspectacles.flywheel=false` is a diagnostic kill switch only, never a performance setting or A/B arm.
+- **Batch 2: vertex writing (16-18), dev 1.1.0b2.** Vertex path stats validated in game (Create ~1/3 of widened vertices per
+  element, village ~6%, Touhou maids 100%, worn gear ~2300/frame, all world text; every `vertex(14 args)` call a candidate).
+  Implemented 2026-12-19, **not compiled yet**: Vertex self-check `f9fd38ed`, item 16 `1ae4d7fa`, item 17 `4403b3df`, item 18
+  `4d37fcbc` (each an option in "Vertex writing (batch 2, testing)", off by default; offline harness clean for all 8 combinations).
+  **Next**: build; in game the self-check with 16-18 off, then each alone, then all three (Photon village, Create spot, Touhou
+  maids): no MISMATCH, no visual glitches; then benchmarks (self-check and stats off, cool start, alternating pairs) with arms
+  off, 16, 17, 18, **17+18**, 16+17+18 (17+18 vs all three isolates 16, which with 17 on only covers element-written vertices).
+  Nothing to main until correctness and gain are shown. Text-rendering fix: separate, later. Details, Embeddium findings and the
+  self-check padding rule: `BACKPORT_CANDIDATES.md`.
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
   boundaries or variation); bisect options by group if it ever matters.
 - DH 3.4.0: checked from its jar; one break (`MixinDHRenderPassState` handler type). Temporary branch **`dh-3.4.0`**, rebuilt
@@ -64,8 +55,10 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   merge into stable and flow stable -> dev; its CLAUDE.md has the test plan (incl. shaders OFF -> ON -> OFF -> ON for DH's two
   LOD vertex formats). Dev stays on 3.3.3. Before merging into stable: one jar for both (check the 3.3.3 jar: inheritance of
   `RenderParams`, targets) or a 3.4.0-only release.
-- Test world (user's choice): weather and daylight cycle gamerules off; village mobs may carry `abtest` + NoAI (undo:
-  `/execute as @e[tag=abtest] run data modify entity @s NoAI set value 0b`, then `/tag @e[tag=abtest] remove abtest`).
+- Test world (user's choice): weather and daylight cycle gamerules off; mobs may carry `abtest` + NoAI. Full freeze for counts
+  and benchmarks: also `/time set 6000`, `/weather clear`, `doMobSpawning false`, `randomTickSpeed 0`, then
+  `/tag @e[type=!player,distance=..64] add abtest` and `/execute as @e[tag=abtest] run data merge entity @s {NoAI:1b}`. Undo: NoAI
+  0b, `/tag @e[tag=abtest] remove abtest`, gamerules back, `randomTickSpeed 3`. Save views with F3+C.
 - Lowest priority: tessellation shaders (feature flag `TESSELLATION_SHADERS`). Unplanned ideas: `IDEAS.md` (dev only).
 - Docs: `BACKPORT_CANDIDATES.md` and `TEST_RESULTS.md` differ between stable and dev (dev has the Flywheel/batch 2 status); when
   merging stable into dev, keep dev's copies.
@@ -79,6 +72,8 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   Flywheel), builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.
 - A good build prints about 19 mixin warnings ("target is public", "Unable to locate ... mapping", `setActive`, `@Overwrite`): noise.
+- Loom cache: a truncated `~/.gradle/caches/fabric-loom/1.19.2/forge/1.19.2-43.2.23/forge-config.json` breaks configuration
+  ("End of input ... runs.gameTestServer"); delete that file. After a `build.gradle` change let IntelliJ's sync finish first.
 
 ## Code map
 - `compat/dh/`: `DHCompatBridge` (loads DH code only if DH is installed), `DHCompat` (event handlers, DH overrides, framebuffers,
@@ -144,4 +139,4 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 ## Pointers
 `README.md` (users, pack table, credits) · `TEST_RESULTS.md` (all measurements) · `BACKPORT_CANDIDATES.md` (Emberlens list, Flywheel
 plan, batch 2 requirements) · `doc/LOD_Shadow_Cache_Idea.md` (dropped item 20) · `IDEAS.md` (dev) · `claudeOld/`: per session a QUICK file (fast catch-up), a RESULT file (its test results) and the full snapshot; latest
-`CLAUDE-20261204-2313-*`, before that `CLAUDE-20261129-2213-*`.
+`CLAUDE-20261219-1438-*`, before that `CLAUDE-20261204-2313-*`.
