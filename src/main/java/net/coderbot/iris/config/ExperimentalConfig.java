@@ -42,6 +42,8 @@ public final class ExperimentalConfig {
 	public static boolean rawPolygonReads;
 	// Vertex writing (batch 2): ExtendedVertexLayout.PATH_* bits of the enabled fast paths
 	public static int vertexPathMask;
+	// Batch 3 (testing)
+	public static boolean cachedTextureUnbind;
 	// Timing
 	public static boolean timingOverlay;
 	public static int timingLogSeconds;
@@ -143,6 +145,7 @@ public final class ExperimentalConfig {
 	public static final String GROUP_CPU = "Per-frame CPU";
 	public static final String GROUP_ENTITIES = "Entities";
 	public static final String GROUP_VERTEX = "Vertex writing (batch 2, testing)";
+	public static final String GROUP_BATCH3 = "Batch 3 (testing)";
 	public static final String GROUP_TIMING = "Timing";
 
 	public static final List<Option> OPTIONS;
@@ -199,6 +202,10 @@ public final class ExperimentalConfig {
 		o.add(new Option("rawPolygonReads", GROUP_VERTEX, "Raw polygon reads",
 			"When Iris finishes a quad or triangle on its per-element path, reads the corners' positions and texture coordinates straight from memory (no bounds-checked buffer calls) to compute the mid-texture coordinate, normal and tangent. Only for buffers in exactly Iris's own formats.",
 			"Slightly less CPU per polygon on Iris's per-element path.", Risk.MEDIUM, "New in batch 2; verify with the Vertex self-check, which also bounds-checks every raw read.",
+			NOW, false, OFF_ON, ZERO_ONE, 0));
+		o.add(new Option("cachedTextureUnbind", GROUP_BATCH3, "Cached texture unbind",
+			"After each group of full-screen passes (shadowcomp, prepare, deferred, composite, final), unbinds textures only on the units Minecraft's texture cache says are in use, instead of switching through every unit (32 on most GPUs). From upstream Iris 1.7. Unit 0 is still made active afterwards.",
+			"About 150 fewer GL calls per frame; a few microseconds of CPU.", Risk.LOW, "Same textures unbound as before; only the switches to empty units are skipped.",
 			NOW, false, OFF_ON, ZERO_ONE, 0));
 		o.add(new Option("timingOverlay", GROUP_TIMING, "Timing overlay",
 			"Shows CPU and GPU time per render pass in milliseconds in the top-left corner, averaged over about one second, plus average FPS and the 1% low. Frames with a menu open are not counted.",
@@ -309,6 +316,7 @@ public final class ExperimentalConfig {
 		vertexPathMask = (fastExtendedAttributes ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_DIRECT_ATTRIBUTES : 0)
 			| (fastEntityVertex ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_WHOLE_ENTITY_VERTEX : 0)
 			| (rawPolygonReads ? net.coderbot.iris.vertices.ExtendedVertexLayout.PATH_RAW_POLYGON_READS : 0);
+		cachedTextureUnbind = on("cachedTextureUnbind");
 		vertexSelfCheck = on("vertexSelfCheck");
 		net.coderbot.iris.vertices.VertexSelfCheck.setEnabled(vertexSelfCheck);
 	}

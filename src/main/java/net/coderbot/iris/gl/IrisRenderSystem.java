@@ -403,6 +403,23 @@ public class IrisRenderSystem {
 
 	private static int[] emptyArray = new int[SamplerLimits.get().getMaxTextureUnits()];
 
+	/**
+	 * Experimental "Cached texture unbind" (upstream Iris 1.7, CompositeRenderer/FinalPassRenderer): unbinds the 2D
+	 * texture on every unit that GlStateManager's binding cache says is in use, and leaves empty units alone, so no
+	 * glActiveTexture is issued for them. Uses only that existing cache (widened to 128 units by MixinGlStateManager);
+	 * no extra tracking. The caller still restores unit 0 afterwards.
+	 */
+	public static void unbindBoundTextureUnits() {
+		GlStateManager.TextureState[] textures = GlStateManagerAccessor.getTEXTURES();
+		int units = Math.min(SamplerLimits.get().getMaxTextureUnits(), textures.length);
+		for (int i = 0; i < units; i++) {
+			if (textures[i].binding != 0) {
+				RenderSystem.activeTexture(org.lwjgl.opengl.GL13C.GL_TEXTURE0 + i);
+				RenderSystem.bindTexture(0);
+			}
+		}
+	}
+
 	public static void unbindAllSamplers() {
 		if (net.coderbot.iris.config.ExperimentalConfig.samplerUnbind) {
 			unbindAllSamplersFast();
