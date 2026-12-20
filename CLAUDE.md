@@ -7,7 +7,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - Fork of `Teqed/Oculus` branch `1.19.2` (Oculus 1.6.9, package `net.coderbot.iris`), renamed **Spectacles**. It carries the
   Distant Horizons features of real Oculus 1.8.0 (Asek3/Oculus `1.20.1-new`), Mekanism fixes (Asek3 1.19.2 / Mekalus), PolarBearEs's
   DH integration (built on fangyu-mc's oculus-dh3-compat), and on dev the Emberlens optimizations.
-- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.0b2). Stable must stay an ancestor of
+- Branches: `dh-3.3.3-mekanism` = stable (Spectacles 1.0.0), `dh-3.3.3-mekanism-dev` = dev (1.1.0b3). Stable must stay an ancestor of
   dev: commit shared docs on stable and merge stable into dev (`-s ours` when dev must keep its own version of a file).
 - The user tests in game (Prism instance with a ~400-mod pack, a backup world, Java 24, RTX 5070 Ti laptop,
   Embeddium 0.3.18.1, render distance 4, DH 128 chunks) and builds with JDK 17 in IntelliJ.
@@ -48,6 +48,10 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
   off, 16, 17, 18, **17+18**, 16+17+18 (17+18 vs all three isolates 16, which with 17 on only covers element-written vertices).
   Nothing to main until correctness and gain are shown. Text-rendering fix: separate, later. Details, Embeddium findings and the
   self-check padding rule: `BACKPORT_CANDIDATES.md`.
+- **Batch 3 (dev 1.1.0b3, 2026-12-20)**: item 24 "Cached texture unbind" (upstream Iris 1.7) `86ec7bd6`, off, outside the safe
+  set, **not compiled yet**. The jar also carries batch 2. Test for correctness only (gain is microseconds): shaders on/off,
+  pack reload and switch. Before default-on: confirm in IntelliJ that 1.19.2 `GlStateManager._activeTexture`/`_bindTexture` skip
+  the GL call when cached. Other scan findings are ideas in `IDEAS.md`; shadow chunk-list caching rejected (`BACKPORT_CANDIDATES.md`).
 - Open observation: with batch 1 on, `dh_lods` CPU +0.08 ms while its parent pass and totals stay the same (redistribution, timer
   boundaries or variation); bisect options by group if it ever matters.
 - DH 3.4.0: checked from its jar; one break (`MixinDHRenderPassState` handler type). Temporary branch **`dh-3.4.0`**, rebuilt
@@ -67,7 +71,7 @@ Notes for future sessions. Read this first. Catch up with the QUICK files in `cl
 - JDK 17 (JDK 21+ fails in repackaged commons-collections). Loom `dev.architectury.loom 1.2-SNAPSHOT`, Gradle 8.1.1.
 - `libs/DistantHorizons-3.3.3-1.19.2-fabric-forge.jar` (git-ignored, `compileOnly`); dev also needs a `libs/create-1.19.2-*.jar`
   (Flywheel is extracted from it, see Code map). `mod_version` names the jar (stable `1.0.0`,
-  dev `1.1.0b2`; dev builds are betas of the next release, `<next version>b<N>` with N counting up per batch: batch 1 = `1.1.0b1`, batch 2 = `1.1.0b2`; user 2026-12-05, replaces the 2026-12-04 "ends in b" rule); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
+  dev `1.1.0b3`; dev builds are betas of the next release, `<next version>b<N>` with N counting up per batch: batch 1 = `1.1.0b1`, batch 2 = `1.1.0b2`, batch 3 = `1.1.0b3`; user 2026-12-05, replaces the 2026-12-04 "ends in b" rule); `mod_label` is the mods.toml version ("1.8.0 # spoof for DH 3.3").
 - `.github/workflows/build.yml`: JDK 17, fetches the DH jar from Modrinth and checks its SHA-512 (dev also downloads Create for
   Flywheel), builds, uploads the jar on pushes to
   stable and dev (skipped when a push only changes `doc/`, `docs/` or `.md` files); a `v*` tag drafts a release with the jar.

@@ -164,6 +164,26 @@ optimizations"; the old code is unchanged in the fallback branches. The text-ren
   mismatch; planted bugs in 16, 17 and 18 were each reported at the right field. The stand-in is not committed (it re-implements
   Minecraft code from memory); the in-game self-check is the real test.
 
+## Batch 3 (dev 1.1.0b3, from the 2026-12-20 redundant-rendering scan)
+
+| # | Change | Source | Our file(s) | Status |
+|---|---|---|---|---|
+| 24 | **Cached texture unbind**: after each full-screen pass group (shadowcomp, prepare, deferred, composite in `CompositeRenderer.renderAll`, and `FinalPassRenderer`), switch only to texture units that GlStateManager's existing `TEXTURES` cache (128 units via `MixinGlStateManager`) says hold a texture, instead of all `GL_MAX_TEXTURE_IMAGE_UNITS` (32 on NVIDIA). The cache already skipped the unbind itself on empty units, but every unit switch reached the driver: ~33 `glActiveTexture` per loop, ~165 per frame (~16,500/s at 100 FPS). Unit 0 is still made active afterwards. No new tracking | upstream Iris 1.7 (IMS, merged 2024-04-23; seen in the Emberlens tree) | `gl/IrisRenderSystem.unbindBoundTextureUnits`, `postprocess/CompositeRenderer`, `postprocess/FinalPassRenderer` | implemented `86ec7bd6`, option "Cached texture unbind" (group "Batch 3 (testing)"), off and outside the safe set while being validated; **not compiled yet** |
+
+Item 24 notes:
+- Expected gain: a few microseconds of CPU per frame, below run-to-run noise. Validate for correctness, not speed: shaders on,
+  off, pack reload and pack switch with the option on, no texture glitches (Photon, Bliss, shaders off).
+- Same GL end state as the old loop as long as the cache is truthful; the old loop's unbind was equally blind to bindings made
+  outside GlStateManager. One difference: if a mod changes the active unit behind the cache and no unit holds a texture, the old
+  loop's real switches resynced the driver to unit 0 and the new path may not. Only matters with such a mod.
+- **Before enabling it by default (user, 2026-12-20):** read the real 1.19.2 `GlStateManager._activeTexture` and `_bindTexture` in
+  IntelliJ (decompiled sources) and confirm both skip the GL call when the cached value matches. The sandbox only saw a decompiled
+  copy of unknown version (12-unit `TEXTURES`, both methods cached; this code is believed unchanged 1.17-1.20). Then move the option
+  into the safe set / default on.
+
+Other findings of the scan are kept as ideas for later (user, 2026-12-20), in `IDEAS.md` ("Redundant rendering scan"). Rejected:
+shadow chunk-list caching (see Not porting).
+
 ## Optional features
 
 | # | Change | Emberlens commit | Notes | Status |
@@ -187,6 +207,7 @@ left to save). The full design, cost model and review notes are kept in [`doc/LO
 | Depth prepass + auto-tuner (`c6528b012`) | The prepass alpha threshold is a guess (pack threshold scraped by regex + 0.05) and the main pass then writes no depth, so pixels between the two thresholds lose depth; packs that discard for other reasons (dithering) would leave depth with no colour. Its band skip hooks Emberbium |
 | Flywheel/Create instancing (`685f2de7a`, `50e018b22`) | Flywheel 1.0 (Create 6) only exists on 1.20.1. On 1.19.2 Oculus Flywheel Compat covers this (built into dev as `compat/flywheel`) |
 | `MixinBufferBuilder_SegmentRendering` `@Redirect` on `ensureVertexCapacity` (part of `70d2cc4a9`) | Unclear gain; a redirect conflicts more easily with other mods |
+| Shadow chunk-list caching (own idea, 2026-12-20 scan): reuse the shadow pass visibility list instead of the forced rebuild every frame (`ShadowRenderer` calls `needsUpdate()` and `MixinSodiumWorldRenderer` returns NaN for the last camera X) | Rejected (user, 2026-12-20). Correct invalidation needs shadow projection/view changes (the sun moves every frame in normal play), camera movement, chunk load/unload, section rebuilds and visibility changes, render-distance changes and shader reloads; one miss gives missing shadows that are hard to trace. The gain is under ~0.1 ms at render distance 4 (~2,000 sections), and a test world with the daylight cycle off would overstate it |
 
 ## Oculus Flywheel Compat integration (before batch 2's vertex work): in progress on dev
 

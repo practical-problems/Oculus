@@ -92,3 +92,20 @@ Constraints:
   that this is not official Oculus.
 - **Newer DH versions on 1.19.2**: check how much of the integration survives if DH ships updates for 1.19.2.
 - **Trim CLAUDE.md**: keep current rules up front, shorten the day-by-day history.
+
+## Redundant rendering scan (2026-12-20; ideas for later, user decision)
+
+Found while reading the shadow pass, pipeline, composite/final and DH glue. No double draws; these are leftovers. Item 24
+(cached texture unbind) went into batch 3; shadow chunk-list caching was rejected (`BACKPORT_CANDIDATES.md`, Not porting).
+- **Duplicate allocation**: `ShadowRenderer.renderShadows` sets `visibleBlockEntities = new ArrayList<>()` twice in a row
+  (approved to remove; trivial, do it with the next batch that touches the shadow pass).
+- **Entity vertices built twice per frame**: entity geometry is built on the CPU for the main view and again for the shadow pass
+  (4 Touhou maids: ~1 ms main, about as much again in the shadow pass). Building once and drawing twice needs the vertices in
+  world space (1.19.2 bakes the camera rotation into the PoseStack), so it is a large change, not a batch item.
+- **Name tags / text in the shadow pass**: entities in the shadow pass render their name tags, and the pack's shadow text program
+  keeps any non-zero alpha, so the dark name plate probably casts a shadow. Check in game first (F5 own name, or a name-tagged
+  mob). Skipping it changes visuals, so it would be its own option; fits with the later text-rendering fix.
+- **`dhDepthTex1` copy**: `DHCompat.copyOpaqueDepth` copies DH's depth every frame even when no program samples `dhDepthTex1`.
+  Skip when unused; ~0.02-0.05 ms GPU at laptop resolution (compare the GPU column, Bliss and Photon).
+- **DH generic renderer in the shadow pass**: DH sets up its generic object renderer (clouds, beams) in the LOD shadow pass and we
+  then cancel every object one by one; cancelling the whole generic pass there would save the setup. Microseconds.
